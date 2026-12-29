@@ -11,6 +11,16 @@ namespace TarkovOverlay
     // The Settings panel under the button in the top left: everything that is not about the map itself
     public partial class MapWindow
     {
+        // One line of the settings, for the 3D map's own Settings panel
+        private class SettingRow
+        {
+            public string Name, Kind;
+            public Func<string> About, Value;
+            public string[] Options = new string[0];
+            public Action<string> Set;
+        }
+
+        private readonly List<SettingRow> _settingRows = new List<SettingRow>();
         private Button _gunsBtn, _settingsBtn;
         private Border _settingsPanel;
         private readonly List<Action> _settingsRefresh = new List<Action>();
@@ -107,12 +117,14 @@ namespace TarkovOverlay
             b.MinWidth = 38;
             b.VerticalAlignment = VerticalAlignment.Center;
             b.Click += delegate { toggle(); RefreshSettings(); };
+            _settingRows.Add(new SettingRow { Name = name, Kind = "switch", About = delegate { return about; }, Value = delegate { return isOn() ? "1" : ""; }, Set = delegate { toggle(); } });
             _settingsRefresh.Add(delegate { b.Content = isOn() ? "On" : "Off"; SetPicked(b, isOn()); });
             AddSettingsRow(rows, name, about, b);
         }
 
         private void AddChoice(StackPanel rows, string name, string[] values, Func<string> current, Action<string> choose)
         {
+            _settingRows.Add(new SettingRow { Name = name, Kind = "choice", About = delegate { return ""; }, Value = current, Options = values, Set = choose });
             StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (string value in values)
             {
@@ -148,6 +160,7 @@ namespace TarkovOverlay
             };
             DockPanel row = AddSettingsRow(rows, name, " ", b);
             TextBlock about = (TextBlock)((StackPanel)row.Children[1]).Children[1];
+            _settingRows.Add(new SettingRow { Name = name, Kind = "key", About = delegate { return about.Text; }, Value = delegate { return _waitingForKey ? "wait" : ""; }, Set = delegate { b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); } });
             _settingsRefresh.Add(delegate
             {
                 b.Content = _waitingForKey ? "Cancel" : "Change";
@@ -176,8 +189,7 @@ namespace TarkovOverlay
                 return;
             }
             _waitingForKey = true;
-            Activate(); // The key has to reach this window
-            Focus();
+            if (IsVisible) { Activate(); Focus(); } // The key has to reach this window
             PreviewKeyDown -= OnNewScreenshotKey;
             PreviewKeyDown += OnNewScreenshotKey;
             RefreshSettings();
@@ -235,6 +247,7 @@ namespace TarkovOverlay
             };
             DockPanel row = AddSettingsRow(rows, "Show / hide key", " ", b);
             TextBlock about = (TextBlock)((StackPanel)row.Children[1]).Children[1];
+            _settingRows.Add(new SettingRow { Name = "Show / hide key", Kind = "key", About = delegate { return about.Text; }, Value = delegate { return _waitingForMapKey ? "wait" : ""; }, Set = delegate { b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); } });
             _settingsRefresh.Add(delegate
             {
                 b.Content = _waitingForMapKey ? "Cancel" : "Change";
@@ -274,8 +287,7 @@ namespace TarkovOverlay
             _waitingForMapKey = true;
             _mapKeyMessage = null;
             if (_mapKey != null) _mapKey.Set(null); // Otherwise pressing the present key would hide the map
-            Activate();
-            Focus();
+            if (IsVisible) { Activate(); Focus(); }
             PreviewKeyDown -= OnNewScreenshotKey;
             PreviewKeyDown += OnNewScreenshotKey;
             RefreshSettings();
@@ -315,6 +327,7 @@ namespace TarkovOverlay
         // ---------- First start ----------
 
         private Border _welcomePanel;
+        private bool _welcomeOpen;
 
         private UIElement BuildWelcomePanel()
         {
@@ -359,6 +372,7 @@ namespace TarkovOverlay
         public void ShowWelcome()
         {
             _keyMessage = null;
+            _welcomeOpen = true;
             RefreshSettings();
             _welcomePanel.Visibility = Visibility.Visible;
             AnimateFadeIn(_welcomePanel);
@@ -366,6 +380,7 @@ namespace TarkovOverlay
 
         private void CloseWelcome()
         {
+            _welcomeOpen = false;
             if (_waitingForKey) StopWaitingForKey(null, false);
             _welcomePanel.Visibility = Visibility.Collapsed;
             _state.WelcomeSeen = true;
@@ -379,6 +394,7 @@ namespace TarkovOverlay
             b.Foreground = command == "quit" ? AppleRedBrush : AppleBlueBrush;
             b.ToolTip = about;
             b.Click += delegate { CloseSettings(); Command(command); };
+            _settingRows.Add(new SettingRow { Name = name, Kind = "tool", About = delegate { return about; }, Value = delegate { return ""; }, Set = delegate { Command(command); } });
             tools.Children.Add(b);
         }
 
@@ -413,6 +429,7 @@ namespace TarkovOverlay
             ShowDot(_pricesBtn, "Prices", _state.HoverPricesEnabled);
             ShowDot(_gunsBtn, "Guns", _state.GunPricesEnabled);
             foreach (Action refresh in _settingsRefresh) refresh();
+            Sync3D();
         }
 
         private static void ShowDot(Button b, string name, bool on)

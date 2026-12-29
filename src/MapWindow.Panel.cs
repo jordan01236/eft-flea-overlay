@@ -14,7 +14,7 @@ namespace TarkovOverlay
         // ==================== SIZE ====================
 
         private const double MinSheetHeight = 160.0;
-        private const double MinDockWidth = 760.0; // The tabs and filters need this much
+        private const double MinDockWidth = 800.0; // The tabs and filters need this much
         private const double DockSideMargin = 14.0;
 
         private Grid _dockHost;

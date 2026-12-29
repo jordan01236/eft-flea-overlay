@@ -200,6 +200,13 @@ namespace TarkovOverlay
         public bool ScavExtractsOnMap { get; set; } // Also while the list shows only PMC extracts
 
         public string MapKeyName { get; set; } // Shows and hides the map from anywhere; none by default
+        public bool Use2DMap { get; set; } // The flat map instead of the 3D one
+        public double Map3DLeft { get; set; }
+        public double Map3DTop { get; set; }
+        public double Map3DWidth { get; set; } // 0 = not placed yet
+        public double Map3DHeight { get; set; }
+        public bool Map3DFull { get; set; }
+        public Dictionary<string, double[]> PanelPlaces { get; set; } // Panels in their own window: left, top, width, height
         public bool WelcomeSeen { get; set; } // The Getting started panel was closed once
 
         public OverlayState()

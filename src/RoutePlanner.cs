@@ -11,14 +11,16 @@ namespace TarkovOverlay
         public double Length;
     }
 
-    // The shortest way past all stops to one of the extracts, in straight lines. A stop can have several places; one of them is enough.
+    // The shortest way past all stops to one of the extracts, in straight lines unless another way to measure is given. A stop can have several places; one of them is enough.
     public static class RoutePlanner
     {
         private const int ExactUpTo = 12;
+        [ThreadStatic] private static Func<WorldPoint2D, WorldPoint2D, double> _measure; // For the plan being made
 
         // start is null while your position is not known; the route then begins at the best stop
-        public static RoutePlan Plan(WorldPoint2D? start, IList<List<WorldPoint2D>> stops, IList<WorldPoint2D> ends)
+        public static RoutePlan Plan(WorldPoint2D? start, IList<List<WorldPoint2D>> stops, IList<WorldPoint2D> ends, Func<WorldPoint2D, WorldPoint2D, double> measure = null)
         {
+            _measure = measure ?? Distance;
             RoutePlan plan = new RoutePlan();
             if (stops.Count == 0)
             {
@@ -46,7 +48,7 @@ namespace TarkovOverlay
             distance = 0;
             for (int i = 0; i < ends.Count; i++)
             {
-                double d = Distance(from, ends[i]);
+                double d = _measure(from, ends[i]);
                 if (best >= 0 && d >= distance) continue;
                 best = i;
                 distance = d;
@@ -66,12 +68,12 @@ namespace TarkovOverlay
                 before[i] = new int[here.Count];
                 for (int p = 0; p < here.Count; p++)
                 {
-                    if (i == 0) { next[p] = start == null ? 0 : Distance(start.Value, here[p]); continue; }
+                    if (i == 0) { next[p] = start == null ? 0 : _measure(start.Value, here[p]); continue; }
                     next[p] = double.MaxValue;
                     List<WorldPoint2D> from = stops[order[i - 1]];
                     for (int f = 0; f < from.Count; f++)
                     {
-                        double c = cost[f] + Distance(from[f], here[p]);
+                        double c = cost[f] + _measure(from[f], here[p]);
                         if (c >= next[p]) continue;
                         next[p] = c;
                         before[i][p] = f;
@@ -108,7 +110,7 @@ namespace TarkovOverlay
             int m = spots.Count;
             double[,] cost = new double[sets, m], between = new double[m, m];
             int[,] before = new int[sets, m];
-            for (int a = 0; a < m; a++) for (int b = 0; b < m; b++) between[a, b] = Distance(spots[a], spots[b]);
+            for (int a = 0; a < m; a++) for (int b = 0; b < m; b++) between[a, b] = _measure(spots[a], spots[b]);
             for (int set = 1; set < sets; set++)
             {
                 for (int to = 0; to < m; to++)
@@ -117,7 +119,7 @@ namespace TarkovOverlay
                     before[set, to] = -1;
                     if ((set & (1 << stopOf[to])) == 0) continue;
                     int rest = set & ~(1 << stopOf[to]);
-                    if (rest == 0) { cost[set, to] = start == null ? 0 : Distance(start.Value, spots[to]); continue; }
+                    if (rest == 0) { cost[set, to] = start == null ? 0 : _measure(start.Value, spots[to]); continue; }
                     for (int from = 0; from < m; from++)
                     {
                         if ((rest & (1 << stopOf[from])) == 0) continue;

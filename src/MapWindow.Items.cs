@@ -136,7 +136,8 @@ namespace TarkovOverlay
                     _itemsMode = mode;
                     if (r.Changed) MemoryTrim.Schedule();
                 }
-                if (changed && _isSheetExpanded && (_activeBottomTab == "items" || _activeBottomTab == "stash")) RebuildBottomList();
+                if (changed) Sync3D();
+                if (changed && _isSheetExpanded && (_activeBottomTab == "items" || _activeBottomTab == "stash" || _activeBottomTab == "find" || _activeBottomTab == "hideout")) RebuildBottomList();
             }));
         }
 
@@ -211,8 +212,12 @@ namespace TarkovOverlay
             return _needsByItem.TryGetValue(itemId, out found) ? found : new List<KeyValuePair<QuestInfo, QuestItemNeed>>();
         }
 
+        // tarkov.dev lists them, but nothing in Tarkov uses or drops them: the two halves of a Physical Bitcoin
+        private static readonly HashSet<string> NotInGame = new HashSet<string> { "68f119c6121d878a2303eee3", "68f11adfcd0babab2c0fb003" };
+
         private static int MatchRank(FleaItemResult item, string query, string[] words)
         {
+            if (NotInGame.Contains(item.Id)) return -1;
             foreach (string w in words)
             {
                 if (item.Name.IndexOf(w, StringComparison.OrdinalIgnoreCase) < 0 && item.ShortName.IndexOf(w, StringComparison.OrdinalIgnoreCase) < 0) return -1;
@@ -239,12 +244,22 @@ namespace TarkovOverlay
                 AddItemNote(_itemsFailed ? "Prices could not be loaded. Trying again in a minute." : "Loading prices...", TextSecondaryBrush);
                 return;
             }
-            string[] words = _itemSearchQuery.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            List<FleaItemResult> found = SearchItems(_itemSearchQuery, true, null);
+            for (int i = 0; i < found.Count && i < MaxFoundItems; i++) _bottomListPanel.Children.Add(CreateItemBlock(found[i]));
+            if (found.Count > MaxFoundItems) AddItemNote(string.Format("{0} more items match. Type more of the name.", found.Count - MaxFoundItems), TextMutedBrush);
+            if (found.Count == 0 && questsFound == 0) AddItemNote("No item or quest is called \"" + _itemSearchQuery + "\".", TextSecondaryBrush);
+        }
+
+        // Best match first. "only" leaves out everything that is not in it
+        private List<FleaItemResult> SearchItems(string query, bool neededFirst, HashSet<string> only)
+        {
+            string[] words = query.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             List<KeyValuePair<int, FleaItemResult>> found = new List<KeyValuePair<int, FleaItemResult>>();
             foreach (FleaItemResult item in _items)
             {
-                int rank = MatchRank(item, _itemSearchQuery, words);
-                if (rank >= 0) found.Add(new KeyValuePair<int, FleaItemResult>(rank * 2 + (NeedsFor(item.Id).Count > 0 ? 0 : 1), item));
+                if (only != null && (item.IsPreset || !only.Contains(item.Id))) continue;
+                int rank = MatchRank(item, query, words);
+                if (rank >= 0) found.Add(new KeyValuePair<int, FleaItemResult>(rank * 2 + (neededFirst && NeedsFor(item.Id).Count > 0 ? 0 : 1), item));
             }
             found.Sort(delegate(KeyValuePair<int, FleaItemResult> a, KeyValuePair<int, FleaItemResult> b)
             {
@@ -252,9 +267,7 @@ namespace TarkovOverlay
                 if (c == 0) c = a.Value.Name.Length.CompareTo(b.Value.Name.Length);
                 return c != 0 ? c : string.CompareOrdinal(a.Value.Name + a.Value.Id, b.Value.Name + b.Value.Id);
             });
-            for (int i = 0; i < found.Count && i < MaxFoundItems; i++) _bottomListPanel.Children.Add(CreateItemBlock(found[i].Value));
-            if (found.Count > MaxFoundItems) AddItemNote(string.Format("{0} more items match. Type more of the name.", found.Count - MaxFoundItems), TextMutedBrush);
-            if (found.Count == 0 && questsFound == 0) AddItemNote("No item or quest is called \"" + _itemSearchQuery + "\".", TextSecondaryBrush);
+            return found.ConvertAll(delegate(KeyValuePair<int, FleaItemResult> f) { return f.Value; });
         }
 
         private static string Rub(int value)
@@ -300,6 +313,15 @@ namespace TarkovOverlay
             StackPanel subLine = new StackPanel { Orientation = Orientation.Horizontal };
             if (sub.Length > 0) subLine.Children.Add(new TextBlock { Text = sub, FontSize = 11, Foreground = TextMutedBrush });
             if (keep > 0) subLine.Children.Add(new TextBlock { Text = (sub.Length > 0 ? "  " : "") + "KEEP " + keep.ToString("N0") + " FOR QUESTS", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = AppleOrangeBrush, VerticalAlignment = VerticalAlignment.Center });
+            if (!item.IsPreset)
+            {
+                Button find = CreateInlineTextButton("Find on map", 11, FontWeights.SemiBold);
+                find.Foreground = FindPinkBrush;
+                find.Margin = new Thickness(sub.Length > 0 || keep > 0 ? 10 : 0, 0, 0, 0);
+                find.ToolTip = "Every place it can be, with the odds";
+                find.Click += delegate(object s, RoutedEventArgs e) { e.Handled = true; FindItem(item); };
+                subLine.Children.Add(find);
+            }
             names.Children.Add(subLine);
             head.Children.Add(names);
             block.Children.Add(head);

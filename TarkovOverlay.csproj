@@ -4,7 +4,7 @@
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <RootNamespace>TarkovOverlay</RootNamespace>
     <AssemblyName>TarkovOverlay</AssemblyName>
-    <Version>3.3.0</Version>
+    <Version>4.1.0</Version>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>disable</ImplicitUsings>
@@ -26,5 +26,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
+    <EmbeddedResource Include="data/*.bin" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="data/pictures/*.jpg" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="src/bridge3d.js" LogicalName="bridge3d.js" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,472 @@
+// ---------- added by the overlay: the bar on the left, its panels, your position, quests and routes ----------
+{
+  const host = window.chrome?.webview, send = (cmd, more) => host?.postMessage({ cmd, ...more });
+  const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of kids) if (k != null && k !== false && k !== '') e.append(k); return e; };
+  const btn = (text, cls, click, tip) => { const b = el('button', cls, text); b.onclick = e => { e.stopPropagation(); click(e); }; if (tip) b.title = tip; return b; };
+  const keep = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
+  const up = location.pathname.split('/').length > 3 ? '../../' : '../';
+  document.head.appendChild(el('style', '', `
+:root{--w:78px;--p:336px;--y:#ffd43b;--g:#4fd1a1;--c1:#15171b;--c2:#1c1f24;--c3:#262a31;--c4:#343942;--d:#9aa2ad}
+#title,#pToggle,#info,#layers,#tools{display:none!important}
+#ovBar,#ovPane,#ovWide,#ovPills,#ovGo,#ovNote,#ovHello{font:500 14px/1.35 Bahnschrift,'Segoe UI',sans-serif;color:#eef0f3;box-sizing:border-box}
+#ovBar *,#ovPane *,#ovWide *,#ovPills *,#ovGo *,#ovHello *{box-sizing:border-box}
+#ovBar{position:fixed;left:0;top:0;bottom:0;width:var(--w);z-index:40;background:var(--c1);border-right:1px solid #2a2e35;display:flex;flex-direction:column;overflow:hidden auto;scrollbar-width:none}
+#ovBar .logo{text-align:center;padding:10px 0 6px;font-size:12.5px;color:#c8cdd4}#ovBar .logo b{display:block;width:40px;margin:0 auto 5px;background:#e8230f;color:#fff;font-size:17px;line-height:28px}
+#ovBar .logo i,.seg button i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--g);margin-right:4px;vertical-align:middle}
+#ovBar button{all:unset;box-sizing:border-box;width:100%;padding:9px 0 8px;text-align:center;cursor:pointer;color:#e3e6ea;font:600 13px/1.1 Bahnschrift,'Segoe UI',sans-serif;position:relative;flex:none}
+#ovBar button svg{display:block;margin:0 auto 5px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#ovBar button:hover{background:#1d2025}#ovBar button.on{color:var(--y);background:#1f2228}
+#ovBar button em{position:absolute;left:50%;margin-left:6px;top:4px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:var(--y);color:#111;font:700 12px/19px Bahnschrift,'Segoe UI',sans-serif}#ovBar .gap{flex:1;min-height:6px}
+#ovPane{position:fixed;left:var(--w);top:0;bottom:0;width:var(--p);z-index:39;background:var(--c2);border-right:1px solid #2a2e35;display:none;flex-direction:column}
+#ovPane.show{display:flex}#ovPane .top{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 10px}#ovPane .top h2,#ovWide h2{margin:0;font-size:21px;font-weight:700;color:#fff}
+#ovPane .grip{position:absolute;right:-4px;top:0;bottom:0;width:9px;cursor:ew-resize;touch-action:none;z-index:2}#ovPane .grip:hover,#ovPane .grip:active{background:linear-gradient(90deg,transparent 3px,var(--y) 3px 6px,transparent 6px)}
+body.ovPop{margin:0;background:var(--c2);overflow:hidden}body.ovPop #ovPane{left:0;width:100%;border:0}
+.x{all:unset;cursor:pointer;font-size:20px;line-height:1;padding:4px 8px;color:#fff}.x:hover{color:var(--y)}
+#ovPane .body{flex:1;overflow:hidden auto;padding:0 18px 16px;scrollbar-color:#59606b transparent;scrollbar-width:thin}#ovPane .foot{display:flex;gap:8px;padding:12px 18px;border-top:1px solid #2a2e35}#ovPane .foot:empty{display:none}#ovPane .foot button{flex:1}
+#ovPane section{display:none}#ovPane section.show{display:block}#ovPane h3,#ovWide h3{margin:18px 0 8px;font-size:14.5px;font-weight:700;color:#fff}
+.dim{color:var(--d);font-size:13px}.gold{color:var(--y)}.warn{color:#ffb454;font-size:13px}.green{color:var(--g)}
+.b{all:unset;box-sizing:border-box;cursor:pointer;background:var(--c4);color:#fff;border-radius:5px;padding:8px 13px;font:600 13.5px/1.2 Bahnschrift,'Segoe UI',sans-serif;text-align:center}.b:hover{background:#434954}.b.y{background:var(--y);color:#111}.b.y:hover{background:#ffe06b}.b.s{padding:6px 10px;font-size:13px}.b[disabled]{opacity:.45;cursor:default}.b.bad{background:#7a2620}
+.duo{display:flex;gap:8px;margin:8px 0}.duo .b{flex:1}
+.seg{display:flex;background:#111317;border-radius:6px;padding:3px;margin-bottom:10px}.seg button{all:unset;box-sizing:border-box;flex:1;text-align:center;cursor:pointer;padding:9px 4px;border-radius:5px;font:600 13.5px/1 Bahnschrift,'Segoe UI',sans-serif;color:#eef0f3;white-space:nowrap}.seg button:hover{color:var(--y)}.seg button.on{background:var(--y);color:#111}.seg.grey button.on{background:#59606b;color:#fff}.seg button.on i{background:#0a7d4f}
+.in{width:100%;font:600 14px Bahnschrift,'Segoe UI',sans-serif;color:#fff;background:#111317;border:1px solid #343942;border-radius:5px;padding:10px 12px;outline:none}.in:focus{border-color:#6b7380}select.in{padding:9px 8px}
+.map{display:flex;align-items:center;gap:12px;padding:4px;margin-top:6px;border:2px solid transparent;background:var(--c3);border-radius:6px;cursor:pointer;font-weight:700;font-size:15px}.map:hover{background:#2f343c}.map.on{border-color:#e8230f}.map img,.map i{width:66px;height:38px;object-fit:cover;border-radius:3px;background:#111317;flex:none}.map span{flex:1}.map b{color:var(--y);padding-right:12px;font-size:16px}.map small{color:var(--d);font-weight:500;padding-right:12px}
+.q{padding:9px 8px;margin:0 -8px 3px;border-radius:6px;cursor:pointer;border:2px solid transparent}.q:hover{background:#23272d}.q.open{background:var(--c3)}.q.pick{border-color:var(--g)}
+.q .h{display:flex;gap:12px}.no{flex:none;width:26px;height:26px;border-radius:4px;background:var(--y);color:#111;font:700 14px/26px Bahnschrift,'Segoe UI',sans-serif;text-align:center}.no.any{background:#4a505a}.no.red{background:#e8230f;color:#fff}
+.q .nm{font-weight:700;font-size:15px;color:#fff}.q .s1{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.q.open .s1,.q .st{display:none}.q.open .st{display:block;margin-top:9px}.q .away{color:var(--y);font-weight:700;font-size:13px}
+.step{display:flex;gap:9px;padding:9px 0;border-top:1px solid #3a3f48;align-items:flex-start}.step .tx{flex:1}.step.ok .tx{opacity:.45;text-decoration:line-through}.step .nd{display:block;color:var(--y);font-size:12.5px}
+.ck{all:unset;box-sizing:border-box;flex:none;cursor:pointer;width:20px;height:20px;border:2px solid #6b7380;border-radius:3px;background:#3a3f48;font:700 14px/16px 'Segoe UI';text-align:center;color:transparent}.ck.on{background:var(--g);border-color:var(--g);color:#0c1a14}.ck.big{width:42px;height:42px;font-size:20px;line-height:38px;border-radius:6px;background:transparent;color:#6b7380}.ck.big.on{background:var(--g);color:#0c1a14}
+.row{display:flex;align-items:center;gap:10px}.row>.f{flex:1;min-width:0}
+.exit{background:var(--c3);border-radius:5px;padding:9px 11px;margin-top:5px;cursor:pointer;display:flex;gap:8px;align-items:center;border:2px solid transparent}.exit:hover{background:#2f343c}.exit.on{border-color:var(--g)}.exit .f{flex:1;font-weight:700}.exit .f small{display:block;font-weight:500;color:#d9c06a;font-size:12.5px}.exit b{color:var(--y);white-space:nowrap}
+.tag{display:inline-block;background:var(--y);color:#111;border-radius:4px;padding:0 6px;font-size:11.5px;font-weight:700;margin-left:6px;vertical-align:1px}.tag.r{background:#e8230f;color:#fff}.tag.g{background:var(--g)}
+details{margin-top:8px}summary{cursor:pointer;padding:6px 0;font-weight:700}
+.it{display:flex;gap:12px;padding:11px 0;border-top:1px solid #343942;align-items:center}.it .pic,.need .pic{flex:none;width:52px;height:52px;background:#0f1114;border:1px solid #3a3f48;border-radius:3px;display:grid;place-items:center;overflow:hidden;font-size:10px;color:var(--d);text-align:center}.pic img{width:100%;height:100%;object-fit:contain}
+.it .nm{font-weight:700;font-size:14.5px;color:#fff;cursor:pointer}.it .nm:hover{color:var(--y)}.it .f{flex:1;min-width:0}.it.full{opacity:.55}
+.cnt{display:flex;align-items:center;gap:8px;margin-top:6px}.cnt{white-space:nowrap;font-size:13px}.cnt .b{width:32px;padding:7px 0}.cnt input{width:46px;text-align:center;padding:7px 4px}
+.whys{background:var(--c3);border-radius:6px;padding:11px 13px;margin:0 0 10px;font-size:13.5px}.whys div{margin-top:5px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;cursor:pointer}.sw u{flex:none;width:42px;height:23px;border-radius:12px;background:#59606b;position:relative;text-decoration:none}.sw u::after{content:'';position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:left .12s}.sw.on u{background:#2aa36f}.sw.on u::after{left:22px}
+#ovMapInfo{display:flex;flex-direction:column;gap:5px}#ovMapInfo>button,#ovMapInfo #lStairs{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;cursor:pointer;background:var(--c3);border-radius:5px;padding:10px 12px;font:600 14px Bahnschrift,'Segoe UI',sans-serif;border:1px solid transparent}#ovMapInfo>button:hover{background:#2f343c}#ovMapInfo>button.on{border-color:var(--y);background:#332f1f}
+#ovMapInfo .sub{display:none;flex-wrap:wrap;gap:4px;margin:0 0 4px 6px}#ovMapInfo .sub.show{display:flex}#ovMapInfo .sub button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;border:1px solid #4a505a;border-radius:4px;padding:5px 8px;font:600 13px Bahnschrift,'Segoe UI',sans-serif}#ovMapInfo .sub button.on{border-color:#b98a1c;background:#332f1f}#ovMapInfo .key{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%}
+#ovPane #quality{position:static!important;display:block!important;background:none;border:0;padding:0;font:inherit;color:inherit}#quality .seg button{border:0}
+#ovPane #finder,#ovPane #rKeyBox{border:0;margin:0!important;padding:0}#ovPane #fIn,#ovPane #rKey{font:600 14px Bahnschrift,'Segoe UI',sans-serif!important;background:#111317!important;border:1px solid #343942!important;border-radius:5px;padding:10px 12px!important;color:#fff;margin:0}#ovPane #fSug button{all:unset;cursor:pointer;background:var(--c3);border-radius:4px;padding:8px 11px;font-weight:600}#ovPane #fSug button:hover{background:#343942}#ovPane #fRes{font-size:13.5px}#ovPane #fRes .x{font-size:13px;background:var(--c4);border-radius:4px;padding:7px 11px}
+.line{display:flex;gap:10px;justify-content:space-between;padding:8px 10px;margin-top:4px;background:var(--c3);border-radius:5px;cursor:pointer}.line:hover{background:#2f343c}.line.on{outline:2px solid var(--y)}
+#ovPills{position:fixed;right:14px;bottom:14px;z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:8px}#ovPills>div{display:flex;align-items:center;background:var(--c1);border-radius:8px;padding:5px;box-shadow:0 2px 10px #0008}#ovPills button{all:unset;box-sizing:border-box;cursor:pointer;padding:8px 13px;border-radius:5px;font:600 13.5px/1 Bahnschrift,'Segoe UI',sans-serif;white-space:nowrap}#ovPills button:hover{background:#2a2e35}#ovPills button.on{background:var(--y);color:#111}#ovPills [hidden]{display:none!important}#ovPills #floorBar{display:flex;gap:3px}#ovPills #floorBar::before{display:none}#ovPills #help2{padding:7px 11px;font-size:12.5px;color:var(--d)}
+#cmpRose{bottom:78px!important;border-color:#2a2e35!important;background:#15171b!important}body.ovFloors #cmpRose,body.ovHelp #cmpRose{bottom:132px!important}body.ovFloors.ovHelp #cmpRose{bottom:184px!important}#ovPane section.show>.row{margin-top:12px}
+#ovGo{position:fixed;right:14px;top:12px;z-index:31;background:var(--c1);border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 10px #0008;max-width:min(460px,60vw)}#ovGo[hidden],#ovNote[hidden],#ovHello[hidden]{display:none!important}#ovGo b{font-size:22px;color:var(--y);white-space:nowrap}#ovGo small{display:block;color:var(--d)}#ovGo span{font-weight:700}
+#ovNote{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:#eef0f3;color:#111;border-radius:6px;padding:10px 16px;font-weight:600;display:flex;gap:14px;align-items:center;box-shadow:0 3px 16px #000a}#ovNote button{all:unset;cursor:pointer;color:#0b5cc4;font-weight:700}
+#ovWide{position:fixed;left:var(--w);top:0;right:0;bottom:0;z-index:38;background:var(--c2);display:none;overflow:hidden auto;padding:20px 26px 40px;scrollbar-color:#59606b transparent}#ovWide.show{display:block}#ovWide .head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}#ovWide .head .x{margin-left:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:12px;margin-top:14px;align-items:start}.card{background:var(--c3);border-radius:8px;padding:13px;border:2px solid transparent}.card.can{border-color:var(--g)}.card h4{margin:0 0 9px;font-size:16px}.card .seg{margin-bottom:8px}.needs{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.need{width:52px;text-align:center;font-size:12px;cursor:pointer}.need.ok{color:var(--g)}
+table.l{width:100%;border-collapse:collapse;margin-top:12px}table.l td{padding:8px 10px;border-top:1px solid #343942;vertical-align:middle}table.l tr:hover td{background:#23272d}table.l .pic{width:40px;height:40px}table.l td:first-child{width:52px}.r{text-align:right;white-space:nowrap}
+#ovHello{position:fixed;inset:0;z-index:70;background:#000a;display:grid;place-items:center}#ovHello>div{background:var(--c2);border-radius:10px;padding:24px 28px;max-width:520px}#ovHello h2{margin:0 0 10px}#ovHello p{margin:0 0 12px;color:#cfd4da}#ovHello p b{display:block;color:#fff}
+#poi .ic.ovq{background:var(--y);color:#111;border-radius:3px;width:24px;height:24px;border:3px solid #111;outline:2px solid var(--y);font:700 13px/1 Bahnschrift,'Segoe UI',sans-serif}#poi .m.ovm{cursor:pointer}#poi .m.ovm.sel .ic{outline-color:#fff}#poi .m.ovm.to .ic{background:#e8230f;color:#fff;outline-color:#e8230f}#poi .ic.ovz{background:#d3382c;color:#fff}#poi .ic.ovu{background:#5b8def;color:#fff}
+#poi .you.ovMe{z-index:3}#poi .you.ovMe .ic{background:none;border:0;box-shadow:none;width:54px;height:54px}#poi .you.ovMe .ic svg{width:54px;height:54px;display:block;overflow:visible}#poi .you.ovMe .nm{display:block!important;left:50%;top:-6px;transform:translate(-50%,-100%);background:#e8230f;border:0;color:#fff;font:700 13px/1 Bahnschrift,'Segoe UI';padding:5px 9px}
+#ovBar button:focus-visible,.b:focus-visible,.x:focus-visible{outline:2px solid #6db3ff;outline-offset:-2px}
+body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #ovPills,body.drilling #ovGo{display:none!important}`));
+
+  // ==================== the frame ====================
+  const ICON = {
+    maps: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>', quests: '<path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>', items: '<path d="m12 3 8 4.5v9L12 21l-8-4.500v-9L12 3zM4 7.500l8 4.500 8-4.500M12 12v9"/>',
+    route: '<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h8a4 4 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h8"/>', find: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="m20.500 20.500-5.300-5.300"/>', stash: '<path d="M3 8h18v12H3zM5 8V4h14v4M9.500 12h5"/>', hideout: '<path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/>',
+    layers: '<path d="m12 3 9 5-9 5-9-5 9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/>', quiz: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>', settings: '<path d="M3 6h10M19 6h2M3 12h2M11 12h10M3 18h8M17 18h4"/><circle cx="16" cy="6" r="2.500"/><circle cx="8" cy="12" r="2.500"/><circle cx="14" cy="18" r="2.500"/>' };
+  const bar = el('div'), pane = el('div'), wide = el('div'), logo = el('div', 'logo'), paneTitle = el('h2'), body = el('div', 'body'), foot = el('div', 'foot');
+  bar.id = 'ovBar'; pane.id = 'ovPane'; wide.id = 'ovWide'; bar.append(logo);
+  const grip = el('i', 'grip'); grip.title = 'Drag to make this wider or narrower. Double-click for the normal size';
+  pane.append(el('div', 'top', paneTitle, el('span', '', btn('⧉', 'x', () => pop(tab), 'Open this in its own window'), btn('✕', 'x', () => open(''), 'Close'))), body, foot, grip);
+  const widen = w => { w = Math.round(Math.max(270, Math.min(w, innerWidth - 200))); document.documentElement.style.setProperty('--p', w + 'px'); return w; };
+  if (+keep.get('ovWidth', 0)) widen(+keep.get('ovWidth', 0));
+  grip.onpointerdown = e => { e.preventDefault(); grip.setPointerCapture(e.pointerId); const off = pane.getBoundingClientRect().right - e.clientX; grip.onpointermove = m => keep.set('ovWidth', widen(m.clientX + off - pane.getBoundingClientRect().left)); };
+  grip.onpointerup = grip.onlostpointercapture = () => { grip.onpointermove = null; };
+  grip.ondblclick = () => keep.set('ovWidth', widen(336));
+  document.body.append(bar, pane, wide);
+  const PANES = { maps: 'Maps', quests: 'Quests', items: 'Items you need', route: 'Route', find: 'Find', layers: 'Layers', settings: 'Settings' }, WIDE = ['hideout', 'stash', 'allquests'];
+  const tabs = {}, sec = {}; let tab = '', S = null; const D = {};
+  // A panel can be a window of its own: the same elements, moved to that window. pops: panel -> { win, body, foot }
+  const pops = new Map(), on = k => tab === k || pops.has(k), box = k => pops.get(k)?.body || body;
+  document.getElementById = id => { let e = Document.prototype.getElementById.call(document, id); if (!e) for (const p of pops.values()) if ((e = p.root.querySelector('#' + id))) break; return e; };
+  for (const k in PANES) body.append(sec[k] = el('section'));
+  for (const [k, name] of [['maps', 'Maps'], ['quests', 'Quests'], ['items', 'Items'], ['route', 'Route'], ['find', 'Find'], ['stash', 'Stash'], ['hideout', 'Hideout'], ['layers', 'Layers'], ['', ''], ['quiz', 'Quiz'], ['settings', 'Settings']]) {
+    if (!k) { bar.append(el('div', 'gap')); continue; }
+    const b = tabs[k] = el('button'); b.innerHTML = `<svg viewBox="0 0 24 24">${ICON[k]}</svg>${name}`; bar.append(b);
+    b.onclick = () => { if (k === 'quiz') { open(''); $('bDrill').click(); } else open(k === tab ? '' : k); };
+  }
+  const badge = el('em'); badge.hidden = true; tabs.quests.append(badge);
+  function open(t) {
+    if (pops.has(t)) { pops.get(t).win.focus(); return; }
+    tab = t; const w = WIDE.includes(t);
+    for (const k in tabs) tabs[k].classList.toggle('on', k === t || (k === 'quests' && t === 'allquests'));
+    for (const k in sec) sec[k].classList.toggle('show', k === t || pops.has(k));
+    pane.classList.toggle('show', !!t && !w); wide.classList.toggle('show', w); paneTitle.textContent = PANES[t] || ''; body.scrollTop = 0; wide.scrollTop = 0;
+    keep.set('ovTab', t); wants(); if (w) wide.replaceChildren(el('p', 'dim', 'Loading...')); feet(); if (D[t]) draw[t]?.();
+  }
+  const wants = () => send('want', { id: [tab, ...pops.keys()].filter(t => t === 'items' || WIDE.includes(t)).join() });
+  function feet() { feetOf(tab, foot); for (const [k, p] of pops) feetOf(k, p.foot); }
+  function feetOf(tab, foot) {
+    foot.replaceChildren();
+    if (tab === 'quests') foot.append(btn('All quests', 'b', () => open('allquests')), btn(picking ? 'Cancel' : 'Pick quests', 'b', () => { picking = picking ? null : new Set(); drawQuests(); feet(); }));
+    else if (tab === 'items') foot.append(btn('My hideout', 'b', () => open('hideout')), btn('My stash', 'b', () => open('stash')));
+    else if (tab === 'maps') foot.append(btn('Use the 2D map', 'b', () => send('flat'), 'The flat map with mines, spawns and loot. Its yellow button brings you back here'));
+  }
+  const savePops = () => keep.set('ovPops', [...pops.keys()].join());
+  function fillPop(k, p) {
+    const d = p.win.document; if (d.body.contains(p.root)) return; d.title = PANES[k];
+    d.head.replaceChildren(...[...document.querySelectorAll('style')].map(s => d.importNode(s, true))); d.body.className = 'ovPop'; d.body.replaceChildren(p.root);
+  }
+  function pop(k) {
+    if (!PANES[k] || pops.has(k)) return; const win = window.open('', 'ov-' + k, 'popup,width=380,height=720'); if (!win) return say('The window could not be opened.');
+    const p = { win, body: el('div', 'body'), foot: el('div', 'foot'), root: el('div', 'show') }; p.root.id = 'ovPane';
+    p.root.append(el('div', 'top', el('h2', '', PANES[k]), btn('Put back', 'b s', () => dock(k), 'Back into the main window')), p.body, p.foot);
+    pops.set(k, p); p.body.append(sec[k]); if (tab === k) open(''); sec[k].classList.add('show'); fillPop(k, p);
+    // The window may still be loading its empty page, which would wipe what is in it
+    for (const ms of [60, 250, 800, 2000]) setTimeout(() => { if (pops.get(k) === p && !win.closed) try { fillPop(k, p); listen(win); } catch (e) { } }, ms);
+    listen(win); savePops(); wants(); feet(); if (D[k]) draw[k]?.();
+  }
+  function dock(k, quiet) { const p = pops.get(k); if (!p) return; pops.delete(k); body.append(sec[k]); sec[k].classList.remove('show'); savePops(); if (!p.win.closed) p.win.close(); if (quiet) { wants(); feet(); } else open(k); }
+  const note = el('div'); note.id = 'ovNote'; note.hidden = true; document.body.append(note); let noteT = 0;
+  function say(text, action, act) { note.replaceChildren(el('span', '', text)); if (action) note.append(btn(action, '', () => { note.hidden = true; act(); })); note.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => note.hidden = true, action ? 9000 : 4500); }
+  const segs = (list, now, pick, cls) => { const s = el('div', 'seg ' + (cls || '')); for (const [id, name, dot] of list) { const b = btn(name, id === now ? 'on' : '', () => pick(id)); if (dot) b.prepend(el('i')); s.append(b); } return s; };
+  const who = () => segs([['regular', 'PvP'], ['pve', 'PvE'], ['pvpseason', 'Seasonal']].map(c => [...c, c[0] === S.played]), S.current, id => send('look', { id }));
+  const meters = d => Math.round(d) + ' m';
+
+  // Pictures of items: kept by the overlay, and asked for when they are not there yet
+  const waiting = new Map();
+  function pic(id, name) {
+    const box = el('div', 'pic', (name || '').slice(0, 9)); if (!id) return box;
+    const img = el('img'); img.loading = 'lazy'; img.alt = ''; const src = 'https://icons3d.example/' + id + '.webp';
+    img.onload = () => { for (const n of [...box.childNodes]) if (n !== img) n.remove(); img.style.position = ''; };
+    img.onerror = () => { if (img.dataset.asked) return; img.dataset.asked = 1; if (!waiting.has(id)) waiting.set(id, []); waiting.get(id).push(() => { img.src = src + '?1'; }); send('icon', { id }); };
+    img.src = src; box.append(img); return box;
+  }
+
+  // ==================== his buttons, in their new places ====================
+  const pills = el('div'), floors = el('div'), views = el('div'), help = el('div'); pills.id = 'ovPills'; help.append(el('span', '', '')); help.firstChild.id = 'help2'; help.hidden = true;
+  if ($('floorBar')) floors.append($('floorBar')); if ($('bPlan')) floors.append($('bPlan')); if ($('bSplit')) floors.append($('bSplit'));
+  for (const id of ['bWalk', 'bFly', 'bThru', 'bTop', 'bTilt', 'bReset']) if ($(id)) views.append($(id));
+  for (const b of [...$('tools').children]) if (/float/i.test(b.textContent)) floors.append(b);
+  pills.append(help, floors, views); document.body.append(pills);
+  let shownFloors = null; const floorsShown = () => { const on = [...floors.querySelectorAll('button')].some(b => !b.hidden); if (on === shownFloors) return; shownFloors = on; floors.hidden = !on; floors.style.display = on ? '' : 'none'; document.body.classList.toggle('ovFloors', on); };
+  floorsShown(); new MutationObserver(floorsShown).observe(floors, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(() => { const w = !$('bFly').hidden; help.style.display = w ? '' : 'none'; document.body.classList.toggle('ovHelp', w); $('help2').textContent = $('help').textContent; }).observe($('help'), { childList: true }); help.style.display = 'none'; help.hidden = false;
+
+  // ---------- layers ----------
+  const sw = (name, get, set, tip) => { const r = el('div', 'sw', el('span', '', name), el('u')); r.title = tip || ''; r.show = () => r.classList.toggle('on', !!get()); r.onclick = () => { set(!get()); r.show(); }; r.show(); return r; };
+  let questsOn = true, names = keep.get('ovNames', '0') === '1', rooms = keep.get('ovRooms', '0') === '1';
+  const hasPlaces = !!window.__places && !!(data.places || []).length, hasLabels = !!(data.labels || []).length;
+  function setNames() { if (hasPlaces) window.__places(names); else if (window.__places) window.__places(false); showLabels = hasPlaces ? rooms : names; window.__wake?.(6); }
+  setNames();
+  const L = sec.layers; L.append(el('h3', '', 'Show on the map'));
+  L.append(sw('Your quests', () => questsOn, v => { questsOn = layerOn.ovq = v; window.__wake?.(6); }));
+  if (hasPlaces || hasLabels) L.append(sw('Place names', () => names, v => { names = v; keep.set('ovNames', v ? '1' : '0'); setNames(); }, 'The names of places, with their rings and beams'));
+  if (hasPlaces && hasLabels) L.append(sw('Rooms and buildings', () => rooms, v => { rooms = v; keep.set('ovRooms', v ? '1' : '0'); setNames(); }));
+  if ($('bTrees')) L.append(sw('Trees', () => $('bTrees').classList.contains('on'), () => $('bTrees').click()));
+  const zonesSw = sw('Mines and sniper zones', () => layerOn.ovz, v => { layerOn.ovz = v; zoneGrp.visible = v; keep.set('ovZones', v ? '1' : '0'); window.__wake?.(6); }), unSw = sw('UN soldiers', () => layerOn.ovu, v => { layerOn.ovu = v; keep.set('ovUn', v ? '1' : '0'); window.__wake?.(6); });
+  L.append(zonesSw, unSw, el('h3', '', 'Spawns, bosses, exits and loot'));
+  const info = el('div'); info.id = 'ovMapInfo'; for (const n of [...$('layers').querySelector('.row').children]) info.append(n); if ($('lStairs')) info.append($('lStairs')); L.append(info); if ($('lNote')) { $('lNote').className = 'dim'; L.append($('lNote')); }
+  L.append(el('h3', '', 'How it looks'), sw('Dark background', () => $('bDark').classList.contains('on') || !!window.__dark && window.__dark === true, () => $('bDark').click()));
+  if ($('quality')) L.append($('quality'));
+  if (!!layerOn.exfil !== (keep.get('ovExits', '1') !== '0')) $('lExfil')?.click();
+  $('lExfil')?.addEventListener('click', () => setTimeout(() => keep.set('ovExits', layerOn.exfil ? '1' : '0')));
+
+  // ---------- mine and sniper zones, UN soldiers ----------
+  const zoneGrp = new THREE.Group(); scene.add(zoneGrp); layerOn.ovz = keep.get('ovZones', '0') === '1'; layerOn.ovu = keep.get('ovUn', '0') === '1'; zoneGrp.visible = layerOn.ovz; zonesSw.show(); unSw.show();
+  let extraFor = '', extraMk = [];
+  const dropMarks = list => { for (const m of list) { m.d.remove(); const i = mk.indexOf(m); if (i >= 0) mk.splice(i, 1); } list.length = 0; };
+  function drawExtra(x) {
+    if (extraFor === x.map) return; extraFor = x.map; dropMarks(extraMk);
+    zonesSw.style.display = x.zones.length ? '' : 'none'; unSw.style.display = x.un.length ? '' : 'none';
+    const grab = () => { extraMk.push(mk[mk.length - 1]); };
+    for (const z of x.zones) {
+      addMark('ovz', '', [z.x, heightAt(z.x, z.z), z.z], z.sniper ? 'Sniper zone' : 'Mines', z.sniper ? '⌖' : '!', '', 'ovz', true, z.sniper ? 'Sniper zone: you get shot here' : 'Minefield'); grab();
+      if (z.line.length < 3) continue;
+      const pts = []; z.line.forEach((a, i) => { const b = z.line[(i + 1) % z.line.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6)); for (let k = 0; k < n; k++) { const px = a[0] + (b[0] - a[0]) * k / n, pz = a[1] + (b[1] - a[1]) * k / n; pts.push(new THREE.Vector3(px, heightAt(px, pz) + 1.2, pz)); } });
+      pts.push(pts[0].clone()); const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xff4530, depthTest: false, transparent: true, opacity: .9, fog: false })); line.renderOrder = 8; line.frustumCulled = false; zoneGrp.add(line);
+    }
+    const UN = { soldier: 'UN soldier', response: 'UN response team', sniper: 'UN sniper', security: 'UN security' };
+    for (const u of x.un) { addMark('ovu', '', [u.x, heightAt(u.x, u.z), u.z], UN[u.kind] || 'UN', 'U', '', 'ovu', true, (UN[u.kind] || 'UN') + ' can be here'); grab(); }
+    window.__wake?.(6);
+  }
+
+  // ==================== routes ====================
+  // to = what the line leads to: {kind, name, q (quest id), t (step text), d}
+  let to = null, picking = null; const go = el('div'); go.id = 'ovGo'; go.hidden = true; document.body.append(go);
+  const wayInfo = () => { const t = $('rHint').textContent; const i = t.indexOf('. Routes stay'); return i > 0 ? t.slice(0, i + 1) : t; };
+  function leadTo(target, p) { to = target; setMode('spot'); window.__goalName = target.name; window.__keyGoal?.(null); setGoal(p[0], p[2], p[1]); markTo(); drawGo(); if (!me) say('The way appears after a raid screenshot, or when you mark where you are under Route.'); }
+  function clearWay() { to = null; stopPick(); $('rRes').hidden = true; window.__rid = (window.__rid | 0) + 1; wipeRoute(); routeGrp.clear(); routes = {}; goal = null; layerOn.goal = false; exSel.value = ''; window.__keyGoal?.(null); markTo(); drawGo(); window.__wake?.(6); }
+  function markTo() { for (const m of marks) m.d.classList.toggle('to', !!to?.q && m.sub === to.q && (!to.t || m.step === to.t)); layerOn.goal = !!goal && !to?.q && mode === 'spot'; }
+  function stepOf(q, t) { const Q = S.quests.find(x => x.id === q); return Q && [Q, Q.steps.find(s => s.text === t)]; }
+  function toQuest(q, s) { if (s?.spots.length) leadTo({ kind: 'Quest', name: q.name, q: q.id, t: s.text }, near(s.spots)); }
+  function toExit(x) { leadTo({ kind: 'Exit', name: x.name, exit: x.name }, [x.p[0], x.p[1], x.p[2]]); }
+  function done() {
+    const t = to; if (!t?.q) return clearWay();
+    ticked[tickKey({ id: t.q }, { text: t.t })] = 1; saveTicks();
+    if (S.plan) next(t.q, t.t); else { clearWay(); say('That step is done.'); }
+    drawQuests(); drawMarks();
+  }
+  const planSteps = () => { const l = S.plan ? S.plan.stops.map(s => ({ q: s.q, t: s.t })) : []; if (S.plan?.end?.q) l.push({ q: S.plan.end.q, t: S.plan.end.t }); return l; };
+  let planLead = ''; // Leads to the first stop again when the order changes
+  function next(q, t) { const rest = planSteps().filter(s => !(s.q === q && s.t === t)); planLead = ''; send('plan', { steps: rest }); if (!rest.length) { clearWay(); say('That was the last quest of your plan.'); } }
+  function planAll(ids) {
+    const steps = []; for (const q of S.quests) if (!ids || ids.has(q.id)) for (const s of q.steps) if (s.spots.length && !ticked[tickKey(q, s)]) steps.push({ q: q.id, t: s.text });
+    if (!steps.length) return say('None of these quests has a place on ' + S.mapName + '.');
+    planLead = ''; send('plan', { steps }); open('route');
+  }
+  function followPlan() {
+    const p = S.plan; if (!p) { if (planLead) { planLead = ''; clearWay(); } return; }
+    const f = p.stops[0]; const key = f ? f.q + f.t : 'end'; if (key === planLead) return; planLead = key;
+    if (f) { const [Q, s] = stepOf(f.q, f.t) || []; if (s) toQuest(Q, s); }
+    else if (p.end) { const x = S.exits.find(e => e.name === p.end.name); if (x) toExit(x); }
+  }
+  function nearestQuest() {
+    let best = null; for (const q of S.quests) for (const s of q.steps) if (s.spots.length && !ticked[tickKey(q, s)]) { const d = s.d >= 0 ? s.d : me ? Math.hypot(near(s.spots)[0] - me.x, near(s.spots)[2] - me.z) : 0; if (!best || d < best.d) best = { q, s, d }; }
+    return best;
+  }
+  function drawGo() {
+    const on = !!to && !!me; go.hidden = !to; if (!to) { drawRoute(); return; }
+    const d = $('rRes').hidden ? '' : $('rFastD').textContent;
+    go.replaceChildren(el('b', '', d || (on ? '...' : '–')), el('div', '', el('small', '', to.kind), el('span', '', to.name)));
+    if (to.q) go.append(btn('Done', 'b y s', done, 'This step is done')); go.append(btn('✕', 'x', () => { if (S.plan) send('plan', { steps: [] }); clearWay(); }, 'Clear the route')); drawRoute();
+  }
+  let goT = 0; const later = () => { clearTimeout(goT); goT = setTimeout(() => { if (to && !goal && exSel.value === '') { to = null; markTo(); } drawGo(); }, 60); };
+  new MutationObserver(later).observe($('rHint'), { childList: true, characterData: true, subtree: true }); new MutationObserver(later).observe($('rRes'), { attributes: true, childList: true, subtree: true, characterData: true });
+  let openEx = new Set();
+  function exitRow(x) {
+    const r = el('div', 'exit' + (to?.exit === x.name ? ' on' : ''), el('div', 'f', x.name, x.raid && el('span', 'tag g', 'this raid'), x.hostile && el('span', 'tag r', 'hostile'), x.note && el('small', '', x.note)), x.d >= 0 && el('b', '', meters(x.d)));
+    r.onclick = () => { if (S.plan) send('plan', { steps: [] }); toExit(x); }; return r;
+  }
+  function drawRoute() {
+    const R = sec.route; if (!S) return; const n = nearestQuest(), frag = [];
+    frag.push(S.you ? el('p', 'dim', 'Pinned ', el('span', 'gold', S.you.at), '. ', n ? 'Nearest quest spot: ' + meters(n.d) : 'None of your quests has a place here.') : el('p', 'dim', me ? 'You marked your place yourself. A raid screenshot replaces it.' : 'Press your screenshot key in a raid, and distances and routes start where you are.'));
+    frag.push(el('div', 'duo', btn('Nearest quest', 'b y', () => { const b = nearestQuest(); if (!me) return say('Take a raid screenshot first, or mark where you are.'); if (b) { if (S.plan) send('plan', { steps: [] }); toQuest(b.q, b.s); } else say('None of your quests has a place here.'); }), btn('Way out', 'b', () => { const x = S.exits.find(e => e.best) || (me && S.exits.filter(e => e.kind === 'pmc' && !e.hostile).sort((a, b) => Math.hypot(a.p[0] - me.x, a.p[2] - me.z) - Math.hypot(b.p[0] - me.x, b.p[2] - me.z))[0]); if (!me) return say('Take a raid screenshot first, or mark where you are.'); if (x) { if (S.plan) send('plan', { steps: [] }); toExit(x); } })));
+    if (!S.you) frag.push(btn(me ? 'Move my marker' : 'Mark where I am', 'b', () => { $('rMark').click(); say('Click the spot on the map where you are.'); }));
+    if (to) {
+      frag.push(el('h3', '', 'To ' + to.name)); const shown = !$('rRes').hidden;
+      if (shown) for (const [id, col, text] of [['rFast', '#ff3b30', 'Fastest '], ['rSafe', '#38d39f', 'Safer, along the edge ']]) { const r = el('div', 'line', el('span', '', text + $(id + 'D').textContent), el('span', '', $(id).classList.contains('on') ? 'shown' : 'hidden')); r.style.borderLeft = '4px solid ' + col; r.onclick = () => { $(id).click(); drawRoute(); }; frag.push(r); }
+      const t = wayInfo(); if (t && !(shown && t.startsWith('To '))) frag.push(el('p', 'dim', t)); frag.push(el('div', 'duo', btn('Clear route', 'b', () => { if (S.plan) send('plan', { steps: [] }); clearWay(); })));
+    }
+    if (S.plan) {
+      const p = S.plan; frag.push(el('h3', '', 'Raid plan: ' + new Set(p.stops.map(s => s.q)).size + (new Set(p.stops.map(s => s.q)).size === 1 ? ' quest' : ' quests')));
+      p.stops.forEach((s, i) => { const c = el('div', 'q open', el('div', 'h', el('span', 'no' + (i ? '' : ' red'), i + 1), el('div', 'row', el('div', 'f', el('div', 'nm', s.name), el('div', 'dim', s.t)), s.leg >= 0 && el('b', 'gold', meters(s.leg)))));
+        c.querySelector('.row').style.flex = 1; if (!i) c.append(el('div', 'duo', btn('Done', 'b s', done), btn('Skip', 'b s', () => next(s.q, s.t)))); frag.push(c); });
+      if (p.end) frag.push(el('div', 'exit', el('div', 'f', 'Then out: ' + p.end.name, p.end.note && el('small', '', p.end.note)), p.end.leg >= 0 && el('b', '', meters(p.end.leg))));
+      frag.push(el('p', 'dim', 'About ' + meters(p.total) + (p.foot ? ' on foot in total.' : ' in total, in straight lines.')), el('div', 'duo', btn('Change', 'b', () => { picking = new Set(p.stops.map(s => s.q)); open('quests'); drawQuests(); }), btn('Clear plan', 'b', () => { send('plan', { steps: [] }); clearWay(); })));
+    } else frag.push(el('h3', '', 'Raid plan'), el('p', 'dim', 'A route past your quests, then out.'), el('div', 'duo', btn('Route all quests', 'b y', () => planAll(null)), btn('Pick quests', 'b', () => { picking = new Set(); open('quests'); drawQuests(); })));
+    frag.push(el('h3', '', 'Exits'), el('p', 'dim', (S.you ? 'Closest first. ' : '') + 'Click one for the route.' + (S.exitsRead ? ' ' + S.exitsRead + ' exits of this raid read.' : '')));
+    const raid = S.exits.filter(x => x.raid), rest = S.exits.filter(x => !x.raid); for (const x of raid) frag.push(exitRow(x));
+    for (const [k, name] of [['pmc', raid.length ? 'Not in this raid' : ''], ['scav', 'Scav'], ['shared', 'Co-op'], ['transit', 'Transits']]) {
+      const l = rest.filter(x => x.kind === k); if (!l.length) continue; if (!name) { for (const x of l) frag.push(exitRow(x)); continue; }
+      const d = el('details', '', el('summary', '', name + ' (' + l.length + ')'), ...l.map(exitRow)); d.open = openEx.has(k); d.ontoggle = () => d.open ? openEx.add(k) : openEx.delete(k); frag.push(d);
+    }
+    const y = box('route').scrollTop; R.replaceChildren(...frag.filter(Boolean)); if (on('route')) box('route').scrollTop = y;
+  }
+
+  // ==================== quests ====================
+  let marks = [], openId = null, cards = new Map();
+  let ticked = {}; try { ticked = JSON.parse(keep.get('ovTicked', '{}')) || {}; } catch (e) { }
+  const tickKey = (q, s) => S.profile + '|' + q.id + '|' + s.text, saveTicks = () => keep.set('ovTicked', JSON.stringify(ticked));
+  const near = spots => !me ? spots[0] : spots.reduce((a, b) => Math.hypot(b[0] - me.x, b[2] - me.z, (b[1] - (me.y ?? b[1])) * 2) < Math.hypot(a[0] - me.x, a[2] - me.z, (a[1] - (me.y ?? a[1])) * 2) ? b : a);
+  function select(id, scroll) {
+    openId = id; for (const [k, c] of cards) c.classList.toggle('open', k === id || !!picking?.has(k)); for (const m of marks) m.d.classList.toggle('sel', m.sub === id); if (scroll) cards.get(id)?.scrollIntoView({ block: 'nearest' });
+  }
+  function drawMarks() {
+    dropMarks(marks);
+    S.quests.forEach((q, n) => q.steps.forEach(s => {
+      if (ticked[tickKey(q, s)]) return;
+      for (const p of s.spots) {
+        addMark('ovq', q.id, p, q.name, String(n + 1), '', 'ovq', true, q.name + ': ' + s.text);
+        const m = mk[mk.length - 1]; m.step = s.text; m.d.classList.add('ovm'); m.d.onclick = () => { if (picking) { picking.has(q.id) ? picking.delete(q.id) : picking.add(q.id); drawQuests(); return; } if (!on('quests')) open('quests'); select(q.id, true); }; marks.push(m);
+      }
+    }));
+    layerOn.ovq = questsOn; select(openId); markTo(); window.__wake?.(6);
+  }
+  function finish(q) { send('done', { id: q.id }); if (to?.q === q.id) clearWay(); say(q.name + ' marked done.', 'Undo', () => send('active', { id: q.id })); }
+  function drawQuests() {
+    const Q = sec.quests, y = box('quests').scrollTop, frag = [who()]; cards = new Map();
+    if (picking) frag.push(el('h3', '', 'Pick quests for this raid'), el('p', 'dim', 'Click them on the map, or tick them in the list below.'), el('div', 'duo', btn('Confirm', 'b y', () => { const p = picking; if (!p.size) return say('Tick at least one quest.'); picking = null; planAll(p); drawQuests(); }), btn('Cancel', 'b', () => { picking = null; drawQuests(); feet(); })));
+    frag.push(el('h3', '', 'Active on ' + S.mapName)); if (!S.quests.length) frag.push(el('p', 'dim', 'No active quests here. Quests you accept or finish in Tarkov show up by themselves.'));
+    S.quests.forEach((q, n) => {
+      const placed = q.steps.some(s => s.spots.length), d = q.steps.reduce((a, s) => s.d >= 0 && !ticked[tickKey(q, s)] ? Math.min(a, s.d) : a, 1e9);
+      const c = el('div', 'q' + (picking?.has(q.id) ? ' pick' : ''), el('div', 'h', el('span', 'no' + (placed ? '' : ' any'), placed ? n + 1 : ''), el('div', '', el('div', 'nm', q.name), el('div', 'dim', q.trader), el('div', 'dim s1', q.steps[0]?.text), d < 1e9 && el('div', 'away', 'about ' + d + ' m away'))));
+      if (picking && placed) { const pickIt = () => { picking.has(q.id) ? picking.delete(q.id) : picking.add(q.id); drawQuests(); }; const r = el('div', 'row green', btn('✓', 'ck' + (picking.has(q.id) ? ' on' : ''), pickIt), 'Do this one this raid'); r.style.marginTop = '8px'; r.onclick = e => { e.stopPropagation(); pickIt(); }; c.append(r); }
+      const st = el('div', 'st', el('div', 'row', btn('Wiki', 'b s', () => send('wiki', { id: q.id }), 'Opens in your browser'), btn('Quest done', 'b s', () => finish(q), 'Tarkov tells it by itself when you hand a quest in; this is for when it did not')));
+      st.firstChild.style.marginBottom = '9px';
+      for (const s of q.steps) {
+        const k = tickKey(q, s), r = el('div', 'step' + (ticked[k] ? ' ok' : ''), btn('✓', 'ck' + (ticked[k] ? ' on' : ''), () => { if (ticked[k]) delete ticked[k]; else ticked[k] = 1; saveTicks(); drawQuests(); drawMarks(); drawRoute(); }, 'Done with this step: hides its marks'), el('div', 'tx', s.text, s.needs.length > 0 && el('span', 'nd', 'Bring: ' + s.needs.join(', '))));
+        if (s.spots.length) { const b = el('div'); b.style.cssText = 'display:flex;flex-direction:column;gap:5px'; b.append(btn('Show', 'b s', () => flyTo(near(s.spots))), btn('Route', 'b s', () => { if (S.plan) send('plan', { steps: [] }); toQuest(q, s); })); r.append(b); }
+        st.append(r);
+      }
+      c.append(st); c.firstChild.onclick = () => select(openId === q.id ? null : q.id); frag.push(c); cards.set(q.id, c);
+    });
+    Q.replaceChildren(...frag); select(openId); if (on('quests')) box('quests').scrollTop = y;
+  }
+  function drawMaps() {
+    const M = sec.maps; M.replaceChildren(el('p', 'dim', 'Last played: ' + ({ regular: 'PvP', pve: 'PvE', pvpseason: 'Seasonal' }[S.played] || S.played) + '. Switches by itself.'));
+    for (const m of S.maps) { const img = el(m.has ? 'img' : 'i'); if (m.has) { img.alt = ''; img.src = new URL(up + 'overlay-pictures/' + m.id + '.jpg', location.href).href; } const r = el('div', 'map' + (m.id === S.map ? ' on' : ''), img, el('span', '', m.name), !m.has && el('small', '', '2D map'), el('b', '', m.count || '')); r.onclick = () => send('map', { id: m.id }); M.append(r); }
+  }
+
+  // ==================== items ====================
+  let itKind = keep.get('ovItems', 'all'), itShow = 'all', itOpen = '', itText = '', prices = null; const itList = el('div'), itHead = el('div'), itPrices = el('div'), itIn = el('input', 'in'), itSel = el('select', 'in');
+  itIn.placeholder = 'Search'; for (const [v, t] of [['all', 'Everything'], ['find', 'Still to find'], ['ready', 'Ready'], ['fir', 'Found in raid']]) { const o = el('option', '', t); o.value = v; itSel.append(o); }
+  itSel.onchange = () => { itShow = itSel.value; drawItems(); }; let priceT = 0; itIn.oninput = () => { itText = itIn.value.trim(); prices = null; clearTimeout(priceT); if (itText.length > 1) priceT = setTimeout(() => send('price', { id: itText }), 180); drawItems(); };
+  const itBar = el('div', 'duo', itSel, itIn); sec.items.append(itHead, itBar, itPrices, itList);
+  function itemRow(r) {
+    const full = r.have >= r.total, why = r.isKey ? 'Opens a door for quests' : [r.quests && r.hideout ? r.quests.toLocaleString() + ' for quests, ' + r.hideout.toLocaleString() + ' for the hideout' : r.quests ? 'For quests' : 'For the hideout', r.fir && 'Found in raid'].filter(Boolean).join('. ');
+    const set = n => send('have', { id: r.key, n: Math.max(0, Math.min(r.total, n)) });
+    const f = el('div', 'f', el('div', 'nm', r.name), el('div', 'dim', why)); f.firstChild.onclick = () => { itOpen = itOpen === r.key ? '' : r.key; drawItems(); };
+    if (r.money) f.append(el('div', 'gold', Math.min(r.have, r.total).toLocaleString() + ' of ' + r.total.toLocaleString()));
+    else if (r.total > 1) { const i = el('input', 'in'); i.value = r.have; i.onchange = () => set(parseInt(i.value) || 0); f.append(el('div', 'cnt', btn('−', 'b', () => set(r.have - 1)), i, 'of ' + r.total.toLocaleString(), btn('+', 'b', () => set(r.have + 1)))); }
+    const out = [el('div', 'it' + (full ? ' full' : ''), pic(r.icon, r.name), f, !r.money && btn('✓', 'ck big' + (full ? ' on' : ''), () => set(full ? 0 : r.total), full ? 'You have it. Click to clear' : 'I have it'))];
+    if (itOpen === r.key) {
+      const w = el('div', 'whys'); for (const x of r.what.slice().sort((a, b) => b.active - a.active)) w.append(el('div', '', el('b', 'gold', x.n.toLocaleString() + ' '), x.name + (x.who && x.who !== 'hideout' ? ', ' + x.who : '') + (x.fir ? ', found in raid' : ''), x.active && el('span', 'tag', x.who === 'hideout' ? 'next' : 'active')));
+      if (!r.name.startsWith('Any: ')) w.append(el('div', 'duo', r.isKey ? btn('Show the door', 'b s', () => findKey(r.name)) : btn('Find on the map', 'b s', () => find(r.name)))); out.push(w);
+    }
+    return out;
+  }
+  function drawItems() {
+    const I = D.items; itHead.replaceChildren(who(), segs([['all', 'All'], ['quests', 'Quests'], ['hideout', 'Hideout'], ['keys', 'Keys']], itKind, k => { itKind = k; keep.set('ovItems', k); drawItems(); }, 'grey'));
+    const y = box('items').scrollTop, frag = []; if (!I) return itList.replaceChildren(el('p', 'dim', 'Loading...'));
+    const q = itText.toLowerCase(), list = I.rows.filter(r => (itKind === 'all' || (itKind === 'keys' ? r.isKey : itKind === 'quests' ? r.quests && !r.isKey : r.hideout)) && (!q || r.name.toLowerCase().includes(q)) && (itShow === 'all' || (itShow === 'fir' ? r.fir : itShow === 'ready' ? r.have >= r.total : r.have < r.total)));
+    const ready = list.filter(r => r.have >= r.total).length; frag.push(el('p', 'dim', (list.length - ready) + ' items to find, ' + ready + ' ready'));
+    if (I.loading && itKind !== 'quests') frag.push(el('p', 'dim', 'Loading the hideout...')); if (I.problem) frag.push(el('p', 'warn', I.problem));
+    if (I.notSet && (itKind === 'all' || itKind === 'hideout')) { const w = el('p', 'warn', I.notSet + ' hideout stations have no level yet and count as not built. '); w.append(btn('Set my hideout', 'b s', () => open('hideout'))); frag.push(w); }
+    for (const [now, name] of [[true, 'Needed now'], [false, 'Later']]) { const l = list.filter(r => r.now === now); if (l.length) frag.push(el('h3', '', name + ' (' + l.length + ')'), ...l.flatMap(itemRow)); }
+    itList.replaceChildren(...frag);
+    itPrices.replaceChildren(); if (prices && prices.q === itText && prices.rows.length) { itPrices.append(el('h3', '', 'Prices')); for (const p of prices.rows) { const f = el('div', 'f', el('div', 'nm', p.name), el('div', p.good ? 'gold' : '', p.flea), el('div', 'dim', p.trader + (p.slot ? ' · ' + p.slot : '')), p.keep > 0 && el('div', 'warn', 'Keep ' + p.keep.toLocaleString() + ' for quests')); if (!p.preset) f.firstChild.onclick = () => find(p.name); itPrices.append(el('div', 'it', pic(p.id, p.name), f)); } }
+    if (on('items')) box('items').scrollTop = y;
+  }
+
+  // ==================== find ====================
+  const F = sec.find, elsewhere = el('div'), best = el('div'), keyNote = el('p', 'dim'); if ($('finder').firstChild.nodeType === 3) $('finder').firstChild.remove();
+  F.append(el('h3', '', 'Find an item'), $('finder'), elsewhere, best, el('h3', '', 'Go to a key room'), $('rKeyBox'), keyNote); $('rKey').placeholder = 'Type a key or a room'; if ($('rKeyBox').hidden) keyNote.textContent = 'No locked doors are known on this map.';
+  let searchT = 0; $('fIn').addEventListener('input', () => { best.replaceChildren(); elsewhere.replaceChildren(); clearTimeout(searchT); const q = $('fIn').value.trim(); if (q.length > 1) searchT = setTimeout(() => send('search', { id: q }), 250); });
+  async function find(name) {
+    if (!on('find')) open('find'); elsewhere.replaceChildren(); best.replaceChildren(); $('fSug').innerHTML = ''; clearTimeout(searchT); let n = 0; try { n = await window.__find(name); } catch (e) { }
+    if (!n) { clearFind(); $('fIn').value = name; $('fRes').replaceChildren(el('p', 'dim', name + ' has no known place on ' + S.mapName + '.')); } send('find', { id: name });
+  }
+  $('fSug').addEventListener('click', () => setTimeout(() => { elsewhere.replaceChildren(); send('find', { id: $('fIn').value }); })); $('fRes').addEventListener('click', e => { if (e.target.id === 'fClear') best.replaceChildren(); });
+  function drawFound(f) {
+    if ($('fIn').value.toLowerCase() !== f.name.toLowerCase()) return; best.replaceChildren(el('h3', '', 'Best maps for it')); if (!f.maps.length) best.append(el('p', 'dim', 'It lies on no map. It may come from traders, bosses, crafts or quests.'));
+    for (const m of f.maps) { const r = el('div', 'line' + (m.id === S.map ? ' on' : ''), el('span', '', m.name, el('span', 'dim', '  ' + m.places + (m.places === 1 ? ' place' : ' places'))), el('b', 'gold', m.per)); r.onclick = () => { if (m.id === S.map) return; keep.set('ovFind', f.name); send('map', { id: m.id }); }; best.append(r); }
+  }
+  function drawSearch(r) {
+    if (r.q !== $('fIn').value.trim()) return; const here = new Set([...$('fSug').querySelectorAll('button')].map(b => b.children[0].textContent.toLowerCase())), more = r.rows.filter(x => !here.has(x.name.toLowerCase()));
+    elsewhere.replaceChildren(); if (!more.length || here.size >= 8) return; elsewhere.append(el('p', 'dim', 'On other maps:')); for (const x of more) { const l = el('div', 'line', el('span', '', x.name)); l.onclick = () => find(x.name); elsewhere.append(l); }
+  }
+  function findKey(name) { open('find'); $('rKey').value = name; $('rKey').dispatchEvent(new Event('change')); }
+  $('rKey').addEventListener('change', () => { const k = keyFind($('rKey').value); if (!k) { keyNote.textContent = 'No locked door on this map takes that key. Try part of the name, for example 314 or factory.'; return; } keyNote.textContent = me ? 'The way to the door is on the map.' : 'The door is marked. The way appears after a raid screenshot.'; if (S.plan) send('plan', { steps: [] }); to = { kind: 'Key', name: k }; markTo(); layerOn.goal = true; drawGo(); if (goal && !me) flyTo([goal.x, goal.y, goal.z]); });
+
+  // ==================== wide pages ====================
+  let laterAll = false; const laterOf = new Set(); let qText = '', qShow = 'active', stText = '';
+  const top = (name, ...more) => el('div', 'head', el('h2', '', name), ...more, btn('✕', 'x', () => open(''), 'Close'));
+  const fill = (...kids) => { const y = wide.scrollTop, f = document.activeElement?.dataset?.f; const pos = f && document.activeElement.selectionStart; wide.replaceChildren(...kids.filter(Boolean)); wide.scrollTop = y; if (f) { const i = wide.querySelector(`[data-f="${f}"]`); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } };
+  const field = (id, value, hint, set) => { const i = el('input', 'in'); i.dataset.f = id; i.value = value; i.placeholder = hint; i.style.maxWidth = '340px'; i.oninput = () => set(i.value); return i; };
+  function drawHideout() {
+    const H = D.hideout; if (H.problem) return fill(top('My hideout'), el('p', 'warn', H.problem)); if (!H.stations.length) return fill(top('My hideout'), el('p', 'dim', 'Loading the hideout...'));
+    const cards = el('div', 'cards'); for (const s of H.stations) {
+      const c = el('div', 'card' + (s.can ? ' can' : ''), el('h4', '', s.name), segs([...Array(s.max + 1).keys()].map(i => [i, i ? String(i) : 'None']), s.known ? s.level : -1, n => send('level', { id: s.id, n }))), [nx, ...rest] = s.levels;
+      const items = l => { const w = el('div', 'needs'); for (const i of l.items) { const e = el('div', 'need' + (i.have >= i.count ? ' ok' : ''), pic(i.id, i.shortName), i.money || Math.min(i.have, i.count) + '/' + i.count); e.title = i.name + (i.fir ? '\nMust be found in raid' : '') + (i.money ? '' : '\nClick to find it on the map'); if (!i.money) e.onclick = () => find(i.name); w.append(e); } return w; };
+      if (!nx) c.append(el('div', 'green', 'Fully built')); else c.append(el('div', s.can ? 'green' : 'dim', 'Next is level ' + nx.level + (nx.after ? ', after ' + nx.after : '') + '.' + (s.can ? ' You have all items.' : '')), items(nx));
+      const show = laterAll || laterOf.has(s.id); if (rest.length && !laterAll) { const b = btn(show ? 'Hide later levels' : rest.length === 1 ? 'Later level (' + rest[0].level + ')' : 'Later levels (' + rest[0].level + ' to ' + rest[rest.length - 1].level + ')', 'b s', () => { laterOf.has(s.id) ? laterOf.delete(s.id) : laterOf.add(s.id); drawHideout(); }); b.style.cssText = 'display:block;width:100%;margin-top:10px'; c.append(b); }
+      if (show) for (const l of rest) { const h = el('div', 'dim', 'Level ' + l.level + (l.after ? ', after ' + l.after : '') + '.'); h.style.marginTop = '10px'; c.append(h, items(l)); } cards.append(c);
+    }
+    const seg = who(); seg.style.cssText = 'width:270px;margin:0'; fill(top('My hideout', seg, btn(laterAll ? 'Hide later levels' : 'Show all later levels', 'b', () => { laterAll = !laterAll; laterOf.clear(); drawHideout(); })), el('div', 'dim', H.built + ' of ' + H.total + ' levels built. For the next levels: ' + H.missing + ' different items to find, ' + H.ready + ' ready. What you have comes from your stash screenshots and from what you tick under Items.'), H.notSet > 0 && el('div', 'warn', 'Click the level you have at each station, once. ' + H.notSet + ' not set yet.'), cards);
+  }
+  let sure = false;
+  function drawStash() {
+    const T = D.stash, act = (a, id, value) => send('stash', { act: a, id: id || '', value: value || '' }), seg = who(); seg.style.cssText = 'width:270px;margin:0';
+    const head = top('My stash', seg, btn('Read recent screenshots', 'b', () => act('recent'), 'Reads the stash screenshots of the last two days again'), !T.empty && btn(sure ? 'Click again: empty the list' + (T.files ? ' and move ' + T.files + ' screenshots to the Recycle Bin' : '') : 'Delete all', 'b' + (sure ? ' bad' : ''), () => { if (sure) { sure = false; act('clear'); } else { sure = true; drawStash(); setTimeout(() => { if (sure) { sure = false; if (tab === 'stash') drawStash(); } }, 6000); } }, 'Nothing changes in Tarkov'));
+    if (T.empty) return fill(head, el('p', '', 'Open your stash in Tarkov and press your screenshot key. Scroll down and take another one until you have seen all of it. An opened container is read too.'), T.note && el('p', T.bad ? 'warn' : 'dim', T.note)); if (T.loading) return fill(head, el('p', 'dim', 'Loading prices...'));
+    const q = stText.trim().toLowerCase(), rows = T.rows.filter(r => !q || r.name.toLowerCase().includes(q)), ask = rows.filter(r => r.which.length || r.unsure), areas = segs(T.areas.map(a => [a.id, a.name]), T.area, id => act('area', id), 'grey'); areas.style.cssText = 'display:inline-flex;margin:0';
+    const line = r => { const tags = el('div', 'dim'); if (r.fir) tags.append(el('span', r.quests || r.needed ? 'gold' : 'green', '✓ ' + r.fir.toLocaleString() + ' found in raid  ')); if (r.other) tags.append(r.other.toLocaleString() + ' not found in raid  '); if (r.quests || r.needed) tags.append(el('span', 'warn', 'Needed now' + (r.quests ? ': ' + r.quests : ''))); if (r.place) tags.append(' ' + r.place);
+      const td = el('td', '', el('b', 'gold', r.n.toLocaleString() + '× '), el('b', '', r.name), tags);
+      if (r.which.length) td.append(el('div', 'duo', 'Which one?', ...r.which.map(w => btn(w.name, 'b s', () => act('which', r.key, w.id))))); else if (r.unsure) td.append(el('div', 'duo', 'Does it have a checkmark?', btn('Yes', 'b s', () => act('fir', r.key, 'yes')), btn('No', 'b s', () => act('fir', r.key, 'no'))));
+      for (const b of td.querySelectorAll('.duo .b')) b.style.flex = 'none'; const v = el('td', 'r', el('b', '', r.value ? r.value.toLocaleString() + ' ₽' : 'no price'), r.n > 1 && r.value > 0 && el('div', 'dim', r.each.toLocaleString() + ' ₽ each')); return el('tr', '', el('td', '', pic(r.icon, r.name)), td, v); };
+    fill(head, el('div', 'row', el('h2', 'gold', 'about ' + T.worth.toLocaleString() + ' ₽'), el('span', '', T.count.toLocaleString() + ' items')), el('p', 'dim', T.about), T.note && el('p', T.bad ? 'warn' : 'dim', T.note), T.unread && el('p', 'warn', T.unread), el('div', 'row', field('stash', stText, 'Search your stash', v => { stText = v; drawStash(); }), areas, T.area.startsWith('box:') && btn('Forget this container', 'b s', () => act('forget'))),
+      ask.length > 0 && el('h3', '', 'Please check'), ask.length > 0 && el('table', 'l', ...ask.map(line)), el('table', 'l', ...rows.filter(r => !ask.includes(r)).map(line)));
+  }
+  let forget = false;
+  function drawAllQuests() {
+    const A = D.allquests, q = qText.trim().toLowerCase(), rows = A.filter(r => (q || qShow === 'all' || r.status === qShow) && (!q || (r.name + ' ' + r.trader + ' ' + r.maps).toLowerCase().includes(q))), seg = who(), kinds = segs([['active', 'Active'], ['open', 'Not started'], ['done', 'Finished'], ['all', 'All']], qShow, k => { qShow = k; drawAllQuests(); }, 'grey'); seg.style.cssText = 'width:270px;margin:0'; kinds.style.cssText = 'width:380px;margin:0';
+    fill(top('All quests', seg, btn(forget ? 'Click again to forget all progress' : 'Start over after a wipe', 'b' + (forget ? ' bad' : ''), () => { if (forget) { forget = false; send('forget'); } else { forget = true; setTimeout(() => { if (forget) { forget = false; if (tab === 'allquests') drawAllQuests(); } }, 6000); } drawAllQuests(); }, 'Forgets the quests and items marked for this character')), el('p', 'dim', 'Quests you accept or finish are read from Tarkov\'s logs. Correct one here when it is wrong.'), el('div', 'row', field('quests', qText, 'Search a quest, trader or map', v => { qText = v; drawAllQuests(); }), kinds),
+      el('table', 'l', ...rows.slice(0, 250).map(r => { const s = segs([['open', 'Not started'], ['active', 'Active'], ['done', 'Finished']], r.status, k => send(k, { id: r.id }), 'grey'); s.style.cssText = 'display:inline-flex;margin:0;min-width:270px'; return el('tr', '', Object.assign(el('td', '', el('b', '', r.name), el('div', 'dim', [r.trader, r.level > 1 && 'level ' + r.level, r.side, r.maps].filter(Boolean).join(' · '))), { colSpan: 2 }), el('td', 'r', s)); })), rows.length > 250 && el('p', 'dim', (rows.length - 250) + ' more. Type part of the name.'), !rows.length && el('p', 'dim', 'None.'));
+  }
+
+  // ==================== settings ====================
+  const hello = el('div'); hello.id = 'ovHello'; hello.hidden = true; document.body.append(hello);
+  function drawSettings() {
+    const T = D.settings, X = sec.settings, frag = [], y = box('settings').scrollTop; const groups = [['Prices', r => /price|slot|opacity/i.test(r.name) && r.kind !== 'tool'], ['Game', r => r.kind !== 'tool'], ['Tools', r => true]], left = new Set(T.rows);
+    for (const [name, is] of groups) { const l = [...left].filter(is); l.forEach(r => left.delete(r)); frag.push(el('h3', '', name)); if (name === 'Game') { const m = sw('3D map', () => true, () => send('flat')); frag.push(m, el('div', 'dim', 'Off: the flat map')); }
+      for (const r of l) {
+        if (r.kind === 'switch') { const e = sw(r.name, () => r.value, () => send('set', { id: r.name, value: '' })); frag.push(e, r.about && el('div', 'dim', r.about)); }
+        else if (r.kind === 'choice') frag.push(el('div', '', r.name), segs(r.options.map(o => [o, o]), r.value, v => send('set', { id: r.name, value: v })));
+        else if (r.kind === 'key') frag.push(el('div', 'row', el('div', 'f', el('div', '', r.name), el('div', r.value ? 'gold' : 'dim', r.about)), btn(r.value ? 'Cancel' : 'Change', 'b s', () => send('set', { id: r.name, value: '' }))));
+        else { const b = btn(r.name, 'b s', () => send('set', { id: r.name, value: '' }), r.about); b.style.margin = '0 6px 6px 0'; b.style.display = 'inline-block'; frag.push(b); }
+      } }
+    const g = btn('Getting started', 'b s', () => send('welcome')); g.style.display = 'inline-block'; frag.push(g); X.replaceChildren(...frag.filter(Boolean)); if (on('settings')) box('settings').scrollTop = y;
+    hello.hidden = !T.welcome; if (T.welcome) { const k = T.rows.find(r => r.name === 'Screenshot key'), p = (t, a) => el('p', '', el('b', '', t), a); hello.replaceChildren(el('div', '', el('h2', '', 'Getting started'), p('1. Borderless', 'In Tarkov: Settings > Graphics > Screen Mode: Borderless.'), p('2. Put this window where you want it', 'On a second monitor if you have one. Drag it by the top edge.'), p('3. Your screenshot key', k?.about || ''), el('div', 'duo', btn(k?.value ? 'Cancel' : 'Change the key', 'b', () => send('set', { id: 'Screenshot key', value: '' })), btn('Got it', 'b y', () => send('welcomed'))), p('4. Press that key in a raid', 'The map shows where you are and which way you look. Outside a raid it reads your stash.'))); }
+  }
+  const onKey = e => { if (!D.settings?.waiting) return; e.preventDefault(); e.stopImmediatePropagation(); send('key', { id: e.code }); }, onKeyUp = e => { if (D.settings?.waiting && e.code === 'PrintScreen') send('key', { id: e.code }); };
+  function listen(w) { w.addEventListener('keydown', onKey, true); w.addEventListener('keyup', onKeyUp, true); } // Twice the same does nothing
+  listen(window);
+
+  // ==================== your position ====================
+  let you = null, last = null; const icon = youEl.querySelector('.ic'); youEl.classList.add('ovMe'); youEl.classList.remove('small'); if (youEl.querySelector('.nm')) youEl.querySelector('.nm').textContent = 'YOU';
+  icon.innerHTML = '<svg viewBox="-27 -27 54 54"><path d="M0-26 9-10-9-10z" fill="#e8230f" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/><circle r="9" fill="#e8230f" stroke="#fff" stroke-width="3"/></svg>'; const svg = icon.firstChild;
+  const A = new THREE.Vector3(), B = new THREE.Vector3();
+  function turn() {
+    requestAnimationFrame(turn); if (!you || document.hidden) return;
+    const r = you.yaw * Math.PI / 180; camera.updateMatrixWorld(); A.set(you.x, you.y, you.z).project(camera); B.set(you.x + Math.sin(r) * 2, you.y, you.z + Math.cos(r) * 2).project(camera); if (A.z > 1 || B.z > 1) return;
+    const a = Math.atan2((B.x - A.x) * innerWidth, (B.y - A.y) * innerHeight) * 180 / Math.PI; if (Math.abs(a - (last ?? 999)) > .3) { last = a; svg.style.transform = `rotate(${a.toFixed(1)}deg)`; }
+  }
+  // The building and floor a place is in, or null when it is outside or on a roof
+  function roomAt(x, y, z) {
+    const J = FX.J; if (!J) return null; let best = null;
+    const inside = (b, x, z) => { const c = Math.floor((x - b.bx) / J.cell), r = Math.floor((z - b.bz) / J.cell); return c >= 0 && r >= 0 && c < b.r[2] && r < b.r[3] && b.M[r * b.r[2] + c] === 1; };
+    for (const b of J.b) if (y > b.lev[0] - 1.5 && y < b.cut[b.cut.length - 1] + .5 && inside(b, x, z) && (!best || b.area < best.area)) best = b;
+    if (!best) return null; let i = 0; best.lev.forEach((l, k) => { if (l <= y + .9) i = k; }); return { b: best, i };
+  }
+  // His floor buttons know one building per map. This lets the same view open any floor of any building
+  if (!FLOORS.length) FLOORS.push({ name: '' }); // His building view needs the first floor of the list, also on maps without floors
+  const floorOf = FX.floorOf; FX.floorOf = f => f?.room || floorOf(f);
+  let looking = null; const roofBtn = btn('Close the building', '', () => lookOut()); roofBtn.hidden = true; floors.prepend(roofBtn);
+  function lookOut() { looking = null; roofBtn.hidden = true; if (FLOORS.length > 1) setFloor(data.floorStart || 0); else FX.floor(null); window.__wake?.(10); }
+  // Opens the building around a place on the right floor, so that you see the room and not the roof. False when the place is outside
+  function lookIn(p) {
+    const w = roomAt(p[0], p[1], p[2]); if (!w) { if (looking || (window.__floorIdx && !data.floorStart)) lookOut(); floorFor({ x: p[0], y: p[1], z: p[2] }); return (window.__floorIdx || 0) > 0; }
+    const k = FLOORS.findIndex(f => { const q = floorOf(f); return q && q.b === w.b && q.i === w.i; });
+    if (k >= 0) { looking = null; roofBtn.hidden = true; if (window.__floorIdx !== k) setFloor(k); return true; }
+    if (window.__floorIdx && !data.floorStart) setFloor(0);
+    looking = w; roofBtn.hidden = false; FX.floor({ name: '', room: w }); return true;
+  }
+  const flyOver = flyTo;
+  flyTo = p => { // Also what his item list and key rooms use
+    let inside = false; try { inside = lookIn(p); } catch (e) { }
+    if (!inside) return flyOver(p); exitWalk(); controls.target.set(p[0], p[1], p[2]); camera.position.set(p[0] + 14, p[1] + 30, p[2] + 20); controls.update(); window.__wake?.(20);
+  };
+  function floorFor(p) {
+    if (typeof FLOORS === 'undefined' || FLOORS.length < 2) return; const under = heightAt(p.x, p.z) - p.y > 3; if (!data.floorStart && !under) { if (window.__floorIdx) setFloor(0); return; }
+    for (let i = 0; i < FLOORS.length; i++) { const f = FLOORS[i], hi = f.cut ?? 1e9, low = FLOORS[i + 1]?.cut ?? -1e9, a = f.area; if (f.hide || p.y >= hi || p.y < low || (a && !(p.x > a[0] && p.x < a[2] && p.z > a[1] && p.z < a[3]))) continue; if (window.__floorIdx !== i) setFloor(i); return; }
+  }
+  function place(p) {
+    const fresh = !you || you.t !== p.t; you = p; last = null; if (!fresh) return; try { lookIn([p.x, p.y, p.z]); } catch (e) { }
+    setMe(p.x, p.z, p.y); exitWalk(); const r = p.yaw * Math.PI / 180;
+    controls.target.set(p.x + Math.sin(r) * 12, p.y, p.z + Math.cos(r) * 12); camera.position.set(p.x - Math.sin(r) * 45, p.y + 55, p.z - Math.cos(r) * 45); controls.update(); window.__wake?.(20);
+  }
+
+  // ==================== news from the overlay ====================
+  const draw = { items: drawItems, hideout: drawHideout, stash: drawStash, allquests: drawAllQuests, settings: drawSettings }; const shown = {};
+  const changed = (k, v) => { const j = JSON.stringify(v); if (shown[k] === j) return false; shown[k] = j; return true; };
+  function apply({ kind, data: d }) {
+    if (kind === 'popclosed') return dock(d, true);
+    if (kind === 'main') {
+      S = d; const sk = 'ovSince|' + S.profile, was = keep.get(sk, ''); if (was !== String(S.since)) { if (was) { for (const k in ticked) if (k.startsWith(S.profile + '|')) delete ticked[k]; saveTicks(); } keep.set(sk, String(S.since)); }
+      logo.replaceChildren(el('b', '', '3D'), S.current === S.played ? el('i') : '', { regular: 'PvP', pve: 'PvE', pvpseason: 'Seasonal' }[S.current] || S.profile); badge.textContent = S.quests.length; badge.hidden = !S.quests.length;
+      if (changed('maps', [S.maps, S.map, S.played])) drawMaps(); if (S.you) place(S.you); else if (you) { you = null; clearWay(); $('rClear').click(); }
+      if (changed('quests', [S.quests, S.current, S.played])) drawQuests(); if (changed('marks', [S.current, S.quests.map(q => [q.id, q.steps.map(s => [s.text, [...s.spots].sort()])])])) drawMarks(); if (changed('who', [S.current, S.played]) ) for (const k of [tab, ...pops.keys()]) if (D[k] && (k === 'items' || WIDE.includes(k))) draw[k]();
+      followPlan(); drawRoute(); const f = keep.get('ovFind', ''); if (f) { keep.set('ovFind', ''); find(f); }
+    }
+    else if (kind === 'extra') drawExtra(d); else if (kind === 'found') drawFound(d); else if (kind === 'search') drawSearch(d); else if (kind === 'price') { prices = d; drawItems(); }
+    else if (kind.startsWith('icon-')) { for (const f of waiting.get(d) || []) f(); waiting.delete(d); }
+    else { D[kind] = d; if (on(kind) || kind === 'settings') draw[kind]?.(); }
+  }
+  window.__overlay = { apply, open, find, pop, dock, pops, lookIn, state: () => ({ names: [...document.querySelectorAll('#lbl>*')].filter(d => d.style.display !== 'none').length, rings: typeof placeGrp !== 'undefined' && placeGrp.visible, marks: marks.length, quests: S?.quests.length, you, me, tab, to, plan: S?.plan && S.plan.stops.map(s => s.name + ' ' + s.leg), floor: window.__floorIdx, room: FX.flat ? (FX.flat.b.name || 'building') + ' ' + FX.flat.i : '', route: $('rRes').hidden ? '' : $('rFastD').textContent + ' / ' + $('rSafeD').textContent, hint: wayInfo(), broken: [...document.querySelectorAll('.pic img')].filter(i => i.complete && !i.naturalWidth).length, pics: document.querySelectorAll('.pic img').length }) };
+  host?.addEventListener('message', e => apply(e.data)); turn();
+  const start = () => { if (!window.__ready) return setTimeout(start, 100); send('ready'); open(keep.get('ovTab', 'quests')); for (const k of keep.get('ovPops', '').split(',')) if (k) pop(k); }; start();
+}

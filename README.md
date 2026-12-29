@@ -5,7 +5,7 @@
 A lightweight, **100% external** Apple Dynamic Island–styled Windows companion overlay for **Escape from Tarkov** with two seamless features:
 
 1. **Dynamic Island Cursor Price Tooltip:** Hover over any sellable item (Flea Market or Trader) to see the live **most recent lowest Flea price** (with live `$` / `€` equivalents) vs the **highest offer across all 9 traders**, highlighted in **Apple Yellow** for items averaging **≥ 20,000 ₽ per 1×1 slot**.
-2. **2nd-Monitor Frameless Photo-Realistic Raid Map + Dynamic Island Notch:** Full-bleed rounded photo-realistic Tarkov terrain (adaptive aspect ratio per map) paired with a floating jet-black **Dynamic Island Notch** (`#F8000000`, `22px` corners, glowing status dot, clickable map picker, inline `Locked`/`Auto` chip, nearest PMC threat, and facing/coords), symmetrical corner pills (`↑N | Prices | Guns | Settings` and `Tasks | Boss | Mines | UN | Keys | Loot | – | ×`), and a slim **Bottom Dynamic Island Dock** with the tabs `Extracts | Tasks | Keys | Loot | Items | Stash`: click a tab or the arrow on the right to open its list. Passively detects the map you queued into from Tarkov's read-only `Logs` folder and locks your raid map so moving mid-raid **never jumps maps**, while drawing **highlighted Quest Item (`★` gold) & Task (`◆` purple) buildings**, **Boss spawn zones**, and **Minefield/Sniper borders**. Cursor price tooltips stay strictly on your primary monitor.
+2. **2nd-Monitor Frameless Photo-Realistic Raid Map + Dynamic Island Notch:** Full-bleed rounded photo-realistic Tarkov terrain (adaptive aspect ratio per map) paired with a floating jet-black **Dynamic Island Notch** (`#F8000000`, `22px` corners, glowing status dot, clickable map picker, inline `Locked`/`Auto` chip, nearest PMC threat, and facing/coords), symmetrical corner pills (`↑N | Prices | Guns | Settings` and `Tasks | Boss | Mines | UN | Keys | Loot | – | ×`), and a slim **Bottom Dynamic Island Dock** with the tabs `Extracts | Route | Tasks | Keys | Loot | Find item | Items | Stash | Hideout`: click a tab or the arrow on the right to open its list. Passively detects the map you queued into from Tarkov's read-only `Logs` folder and locks your raid map so moving mid-raid **never jumps maps**, while drawing **highlighted Quest Item (`★` gold) & Task (`◆` purple) buildings**, **Boss spawn zones**, and **Minefield/Sniper borders**. Cursor price tooltips stay strictly on your primary monitor.
 
 > **Windows 11 PrintScreen Tip:** Windows 11 intercepts `PrintScreen` by default to open Snipping Tool before Tarkov sees it. Either:
 > - **Option A (Easiest):** With Tarkov closed, open `Settings` on the map and click `Change` beside **Screenshot key**. Or in Tarkov, go to `Settings -> Controls -> Take screenshot` and rebind it to **`F12`** or **`Insert`**, OR
@@ -63,13 +63,46 @@ The panel stays open while you move and zoom the map or pick something in it; cl
 
 ### One route for several quests
 
-Click `+` beside every quest you want to do in this raid. The map shows the shortest order from where you are (after a raid screenshot) past all of them to an extract, with numbered stops. The extract is the best one for the route; click another one on the map or under `Extracts` to end there instead. A quest that wants you to use a certain extract is always the last stop. `Done` goes on to the next stop, and finished quests leave the route by themselves. Distances are straight lines: walls, fences and minefields are not taken into account.
+Click `+` beside every quest you want to do in this raid. The map shows the shortest order from where you are (after a raid screenshot) past all of them to an extract, with numbered stops. The extract is the best one for the route; click another one on the map or under `Extracts` to end there instead. A quest that wants you to use a certain extract is always the last stop. `Done` goes on to the next stop, and finished quests leave the route by themselves. The order and the distances are on foot (see `Routes`).
 
 ## Items
 
 Open the drawer and choose `Items` to search any item: its lowest Flea price, the best trader, and every quest that needs it. Finished quests stay in the list crossed out; `Finished quests: shown` hides them. You can search a quest's name too. With an empty search box the list shows all quests that need items, active ones first.
 
 Tick the box when you have the items, or use `−` and `+` for part of them. This works for quests you have not started. Marks are kept for each character, and the price popup says `Keep 3 for Shortage` until you have them. `Items 1/3` in the `Tasks` list opens that quest's details. "Sell any items" objectives are left out, because they accept thousands of items.
+
+## Find an item
+
+Open the drawer and choose `Find item`, or click `Find on map` under an item in `Items`. Every place where the item can be gets a pink mark, brighter where the odds are better, and the best 12 are numbered. The list says how many places there are of each kind, the best odds, and which maps are best for it. Click a place to go there; other loot marks are hidden until you click `Clear search`.
+
+The odds come from the loot files of the [SPT project](https://github.com/sp-tarkov/server) of March 2025, before Tarkov 1.0, so they can be different now. Where containers are is from tarkov.dev, which is current. Places without older data say `odds unknown`; The Labyrinth, Terminal and Icebreaker have no odds at all. `About 0.8 per raid` is for the whole map, before anyone takes anything. This works without internet.
+
+## Routes
+
+`Route` in the drawer has the way to the nearest active quest, the way out, and one way past all quests, and lists the exits by how far you have to walk. For a single place the map shows two ways: red is the fastest, green keeps to trees, rocks and buildings and away from bosses.
+
+Ways go around water, buildings, fences and minefields, as drawn on tarkov.dev's maps. Those drawings have no doors, small gaps or floors, so when no other way is found the list says that it `crosses a fence` or `goes through a building`: look for an opening there. The Lab, The Labyrinth and Icebreaker have no such drawing and get straight lines. Routes are worked out on your PC and need no internet.
+
+## The 3D map and its panels
+
+With [The 3D map files](https://tarkovmapss.com/eft/) in a folder named `3d-maps` beside the exe, the 3D map is the main window. It works without internet. The buttons on the left open its panels:
+
+- `Maps`: every map with the number of active quests you have there. The map follows Tarkov when a raid loads.
+- `Quests`: your active quests for the map, numbered as on the map. `Show` flies to a step and opens the building on the right floor when it is indoors (`Close the building` or `Outside` puts the roof back), `Route` draws the way there, the box hides a step you have done. `Pick quests` plans a raid, `All quests` lists and corrects every quest. Quests are read from Tarkov's logs. When you reset your profile in Tarkov, the quests, items, stash and hideout of that character start over by themselves.
+- `Items`: everything your quests and hideout still need, with `Needed now` first. Click a name to see what it is for. What is in your stash screenshots is counted by itself. The search also shows prices.
+- `Route`: the way to the nearest quest, the way out, one route past all quests, and the exits by distance on foot.
+- `Find`: every place an item can be with its odds, the best maps for it, and the way to a key room.
+- `Stash` and `Hideout`: what your stash screenshots contain, and what each station needs next.
+- `Layers`: names, mines, UN soldiers, spawns, bosses, exits, loot kinds and how the map looks. Names are off at first.
+- `Quiz`: his "where are you?" game. `Settings`: prices, keys and tools.
+
+Drag the right edge of a panel to make it wider; double-click the edge for the normal size. The button beside `✕` opens the panel in its own window, which you can move, resize and put on another screen. It remembers its place and hides together with the map. `Put back` or its `✕` returns it.
+
+A raid screenshot puts you on the map with the direction you face. The marks on steps are the overlay's own and are not sent to Tarkov.
+
+The flat map is still there: `Use the 2D map` under `Maps`. It also opens by itself for The Labyrinth, Terminal and Icebreaker, which have no 3D map yet. When he makes one, put it in `3d-maps/eft/labyrinth`, `terminal` or `icebreaker` and it is found by itself. His files are not part of this program or its download. Without them the program uses the flat map, and `Open 3D map` shows his website.
+
+The sections below describe the flat map and what both share.
 
 ## Floors
 
@@ -123,6 +156,10 @@ Only the screenshot is used for this, not Tarkov's memory or network.
 
 Keep your mouse outside the stash when you take the picture: the name that Tarkov shows under it hides other items. The item under the mouse is still counted by that name, and squares that could not be read are listed until you take that part again.
 
+## Hideout
+
+`Hideout` in the drawer shows what every station needs for its next level, how much of it is in your stash, and what has to be built first. Click the level you have at each station once: Tarkov's logs do not tell it. Levels are kept for each character. What you have comes from your stash screenshots, and the same item is counted for every station that wants it. A green edge means that you have all items and the stations it needs; trader levels are not checked. Click an item to see where it can be. The list comes from tarkov.dev.
+
 ## Screenshots
 
 With `Delete raid screenshots` on (under Settings), new raid screenshots (the ones with coordinates in their name) are deleted after they are read. Screenshots taken in the menus, files that were there before, and all other files are left alone.
@@ -145,3 +182,7 @@ Everything else is under **`Settings`** in the top left of the map: item prices,
 **Gun prices** (`Guns` in the top left, off by default): open a gun's Inspect window in Tarkov and hold the mouse still over it for a moment. The popup adds up Mechanic's price for the gun and every mod it can read. While this is on and the mouse rests, an area of up to 1400x920 px around it is read; it is never saved.
 
 The gold **`₽`** icon beside the clock only shows or hides the map (double-click) and closes the overlay.
+
+## Data
+
+Prices, quests and maps: [tarkov.dev](https://tarkov.dev). Walking data: made from [tarkov.dev's map drawings](https://github.com/the-hideout/tarkov-dev-svg-maps) (CC BY-NC-SA 4.0). Item odds: SPT project. Licences are in [THIRD-PARTY.md](THIRD-PARTY.md).

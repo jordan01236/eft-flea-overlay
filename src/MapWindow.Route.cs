@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -23,6 +24,8 @@ namespace TarkovOverlay
             public MapTaskSpot EndQuest; // The quest that wants you to use this extract
             public WorldPoint2D? End;
             public double Length;
+            public bool OnFoot; // Otherwise in straight lines
+            public WorldPoint2D? Start;
         }
 
         private bool OnRoute(MapTaskSpot t)
@@ -56,6 +59,7 @@ namespace TarkovOverlay
             if (!_routePicks.Remove(t.UniqueKey)) _routePicks.Add(t.UniqueKey);
             _selectedTask = null;
             _selectedKey = null;
+            _findPick = null;
             RefreshMapAndLists();
         }
 
@@ -117,6 +121,9 @@ namespace TarkovOverlay
             return b;
         }
 
+        private RoutePlan _planned;
+        private string _plannedFor = "";
+
         private MapRoute PlanRoute()
         {
             List<List<MapTaskSpot>> picks = RoutePicks();
@@ -142,14 +149,30 @@ namespace TarkovOverlay
                 if (exits.Count == 0) exits = GetFilteredExtracts().FindAll(delegate(MapExtractPoint e) { return !IsHostile(e); });
             }
 
-            RoutePlan plan = RoutePlanner.Plan(start, stops.ConvertAll(delegate(List<MapTaskSpot> g) { return g.ConvertAll(delegate(MapTaskSpot t) { return new WorldPoint2D(t.X, t.Z); }); }), exits.ConvertAll(delegate(MapExtractPoint e) { return new WorldPoint2D(e.X, e.Z); }));
+            List<List<WorldPoint2D>> places = stops.ConvertAll(delegate(List<MapTaskSpot> g) { return g.ConvertAll(delegate(MapTaskSpot t) { return new WorldPoint2D(t.X, t.Z); }); });
+            List<WorldPoint2D> from = new List<WorldPoint2D>();
+            if (start != null) from.Add(start.Value);
+            foreach (List<WorldPoint2D> p in places) from.AddRange(p);
+            Func<WorldPoint2D, WorldPoint2D, double> measure = RouteMeasure(from, out route.OnFoot);
+            route.Start = start;
+            // The map is drawn many times while you drag it; the route is worked out again only when something in it changed
+            StringBuilder key = new StringBuilder(_activeMap.NormalizedName + route.OnFoot);
+            foreach (WorldPoint2D p in from) key.Append('|').Append(p.X).Append(',').Append(p.Z);
+            foreach (List<MapTaskSpot> g in stops) key.Append('|').Append(g[0].UniqueKey);
+            foreach (MapExtractPoint e in exits) key.Append('|').Append(e.X).Append(',').Append(e.Z);
+            if (_plannedFor != key.ToString())
+            {
+                _planned = RoutePlanner.Plan(start, places, exits.ConvertAll(delegate(MapExtractPoint e) { return new WorldPoint2D(e.X, e.Z); }), measure);
+                _plannedFor = key.ToString();
+            }
+            RoutePlan plan = _planned;
             WorldPoint2D? at = start;
             for (int i = 0; i < plan.Order.Count; i++)
             {
                 MapTaskSpot stop = stops[plan.Order[i]][plan.Place[i]];
                 WorldPoint2D p = new WorldPoint2D(stop.X, stop.Z);
                 route.Stops.Add(stop);
-                route.Legs.Add(at == null ? -1 : RoutePlanner.Distance(at.Value, p));
+                route.Legs.Add(at == null ? -1 : measure(at.Value, p));
                 at = p;
             }
             if (plan.End >= 0)
@@ -164,7 +187,7 @@ namespace TarkovOverlay
                 route.End = new WorldPoint2D(route.EndQuest.X, route.EndQuest.Z);
                 route.EndName = route.EndQuest.TaskName;
             }
-            if (route.End != null) route.Legs.Add(at == null ? -1 : RoutePlanner.Distance(at.Value, route.End.Value));
+            if (route.End != null) route.Legs.Add(at == null ? -1 : measure(at.Value, route.End.Value));
             foreach (double leg in route.Legs) route.Length += Math.Max(0, leg);
             return route;
         }
@@ -197,7 +220,7 @@ namespace TarkovOverlay
             DockPanel.SetDock(clear, Dock.Right);
             head.Children.Add(clear);
             bool known = HasLivePositionOnActiveMap();
-            head.Children.Add(new TextBlock { Text = string.Format("YOUR ROUTE · {0:0} m {1}", route.Length, known ? "in straight lines" : "from the first stop"), FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AppleGreenBrush, ToolTip = "The shortest order, measured in straight lines. Walls, fences and minefields are not taken into account." });
+            head.Children.Add(new TextBlock { Text = string.Format("YOUR ROUTE · {0:0} m {1}{2}", route.Length, route.OnFoot ? "on foot" : "in straight lines", known ? "" : " from the first stop"), FontSize = 11, FontWeight = FontWeights.Bold, Foreground = AppleGreenBrush, ToolTip = route.OnFoot ? "The shortest order on foot. Doors, gates and floors are not known." : "The shortest order, measured in straight lines." });
             _bottomListPanel.Children.Add(head);
 
             for (int i = 0; i < route.Stops.Count; i++)
@@ -287,21 +310,16 @@ namespace TarkovOverlay
 
         private void DrawRoute(MapRoute route, Func<double, double, Point> toCanvas, double cw, double ch, double topPad, double bottomPad)
         {
-            List<Point> points = new List<Point>();
-            if (HasLivePositionOnActiveMap()) points.Add(toCanvas(_lastLocation.X, _lastLocation.Z));
-            foreach (MapTaskSpot t in route.Stops) points.Add(toCanvas(t.X, t.Z));
-            if (route.End != null) points.Add(toCanvas(route.End.Value.X, route.End.Value.Z));
-            foreach (bool outline in new bool[] { true, false })
+            List<WorldPoint2D> points = new List<WorldPoint2D>();
+            if (route.Start != null) points.Add(route.Start.Value);
+            foreach (MapTaskSpot t in route.Stops) points.Add(new WorldPoint2D(t.X, t.Z));
+            if (route.End != null) points.Add(route.End.Value);
+            // The first legs on top, because you walk those next
+            for (int i = points.Count - 1; i > 0; i--)
             {
-                for (int i = 1; i < points.Count; i++)
-                {
-                    bool leaving = route.End != null && i == points.Count - 1;
-                    Line line = new Line { X1 = points[i - 1].X, Y1 = points[i - 1].Y, X2 = points[i].X, Y2 = points[i].Y, IsHitTestVisible = false };
-                    line.Stroke = outline ? BrushFromHex("#CC000000") : leaving ? AppleGreenBrush : AppleYellowBrush;
-                    line.StrokeThickness = outline ? 4.5 : 2.2;
-                    if (!outline) line.StrokeDashArray = new DoubleCollection { 4, 3 };
-                    _mapCanvas.Children.Add(line);
-                }
+                bool leaving = route.End != null && i == points.Count - 1;
+                List<Point> way = route.OnFoot ? WayOnCanvas(points[i - 1], points[i], false, toCanvas) : new List<Point> { toCanvas(points[i - 1].X, points[i - 1].Z), toCanvas(points[i].X, points[i].Z) };
+                DrawWay(way, leaving ? AppleGreenBrush : AppleYellowBrush, 2.4, route.OnFoot ? null : new DoubleCollection { 4, 3 });
             }
             // The first stop on top when two are close together
             for (int last = route.Stops.Count - 1, i; last >= 0; last = i - 1)

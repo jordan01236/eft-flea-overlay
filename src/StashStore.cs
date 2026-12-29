@@ -63,6 +63,15 @@ namespace TarkovOverlay
             Save();
         }
 
+        // After the character was started anew: what was seen before that is gone
+        public void ClearBefore(string profile, DateTime utc)
+        {
+            StashProfile p = Of(profile);
+            if (p.UpdatedUtc.HasValue && p.UpdatedUtc.Value >= utc) return;
+            _profiles[profile] = new StashProfile { ClearedUtc = utc };
+            Save();
+        }
+
         public void RemoveBox(string profile, string area)
         {
             StashProfile p = Of(profile);

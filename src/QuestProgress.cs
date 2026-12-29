@@ -66,6 +66,7 @@ namespace TarkovOverlay
     public class QuestSave
     {
         public string Current { get; set; } // "regular", "pve", "pvpseason": Tarkov keeps separate quests for each
+        public string Played { get; set; } // The one the logs name last; Current is another one while you look at that
         public Dictionary<string, QuestProfile> Profiles { get; set; }
 
         public QuestSave()
@@ -83,9 +84,11 @@ namespace TarkovOverlay
         private QuestSave _save = new QuestSave();
         private Dictionary<string, QuestInfo> _catalog = new Dictionary<string, QuestInfo>();
         private Dictionary<string, int> _fromStash = new Dictionary<string, int>(); // By QuestItemNeed.Id, for the current character
+        private bool _logSeen;
         private HashSet<string> _implied; // Must be done, because a later quest was started
 
         public event Action Changed;
+        public event Action<string, DateTime> ProfileReset; // A character was started anew in Tarkov (its name, when in UTC)
 
         public QuestProgress(string path)
         {
@@ -99,10 +102,40 @@ namespace TarkovOverlay
             catch { _save = new QuestSave(); }
         }
 
-        // The character that was played last
+        // The character whose quests are shown: the one played last, until you pick another
         public string Current
         {
             get { lock (_lock) return _save.Current; }
+        }
+
+        public string Played
+        {
+            get { lock (_lock) return _save.Played ?? _save.Current; }
+        }
+
+        // When the character shown was last started anew, in Unix seconds; 0 when that is not known
+        public long Since
+        {
+            get { lock (_lock) return Profile(_save.Current).ClearedAt; }
+        }
+
+        // Shows another character's quests, until the next raid or until you play another one
+        public void Look(string name)
+        {
+            lock (_lock)
+            {
+                if (name == "pvpseason")
+                {
+                    if (Played.StartsWith("pvpseason")) name = Played;
+                    else foreach (string p in _save.Profiles.Keys) if (p.StartsWith("pvpseason") && string.CompareOrdinal(p, name) > 0) name = p;
+                }
+                if (name == _save.Current) return;
+                if (_save.Played == null) _save.Played = _save.Current;
+                _save.Current = name;
+                _implied = null;
+                Write();
+            }
+            Notify();
         }
 
         public string ProfileLabel
@@ -223,11 +256,22 @@ namespace TarkovOverlay
 
         public void SetHave(QuestItemNeed need, int count)
         {
+            SetHave(new List<QuestItemNeed> { need }, count);
+        }
+
+        // Shares the number out over all needs for the same item, the first ones first
+        public void SetHave(List<QuestItemNeed> needs, int count)
+        {
             lock (_lock)
             {
                 Dictionary<string, int> have = Profile(_save.Current).Have;
-                if (count > 0) have[need.Id] = Math.Min(count, need.Count);
-                else have.Remove(need.Id);
+                foreach (QuestItemNeed need in needs)
+                {
+                    int part = Math.Max(0, Math.Min(count, need.Count));
+                    if (part > 0) have[need.Id] = part;
+                    else have.Remove(need.Id);
+                    count -= Math.Max(part, InStash(need));
+                }
                 Write();
             }
             Notify();
@@ -252,17 +296,32 @@ namespace TarkovOverlay
         {
             public string Profile;
             public string QuestId;
-            public string Status;
+            public string Status; // Of the quest, or "reset" when the whole character was started anew
             public long Time;
         }
 
         public void ApplyLog(List<LogEntry> entries, string currentProfile)
         {
             bool changed = false;
+            List<LogEntry> resets = new List<LogEntry>();
             lock (_lock)
             {
+                DateTime saved = File.Exists(_path) ? File.GetLastWriteTimeUtc(_path) : DateTime.MinValue;
                 foreach (LogEntry e in entries)
                 {
+                    if (e.Status != "reset") continue;
+                    QuestProfile p = Profile(e.Profile);
+                    if (e.Time <= p.ClearedAt) continue;
+                    p.ClearedAt = e.Time;
+                    foreach (string id in new List<string>(p.Marks.Keys)) if (p.Marks[id].Time < e.Time) p.Marks.Remove(id);
+                    // Items marked after the reset stay
+                    if (saved < DateTimeOffset.FromUnixTimeSeconds(e.Time).UtcDateTime) p.Have.Clear();
+                    resets.Add(e);
+                    changed = true;
+                }
+                foreach (LogEntry e in entries)
+                {
+                    if (e.Status == "reset") continue;
                     QuestProfile p = Profile(e.Profile);
                     QuestMark old;
                     if (e.Time <= p.ClearedAt) continue;
@@ -270,10 +329,11 @@ namespace TarkovOverlay
                     p.Marks[e.QuestId] = new QuestMark { Status = e.Status, Time = e.Time };
                     changed = true;
                 }
-                if (!string.IsNullOrEmpty(currentProfile) && currentProfile != _save.Current)
+                if (!string.IsNullOrEmpty(currentProfile) && (!_logSeen || currentProfile != _save.Played))
                 {
-                    _save.Current = currentProfile;
-                    changed = true;
+                    _logSeen = true;
+                    changed |= currentProfile != _save.Current || currentProfile != _save.Played;
+                    _save.Current = _save.Played = currentProfile;
                 }
                 if (changed)
                 {
@@ -281,6 +341,7 @@ namespace TarkovOverlay
                     Write();
                 }
             }
+            if (ProfileReset != null) foreach (LogEntry e in resets) ProfileReset(e.Profile, DateTimeOffset.FromUnixTimeSeconds(e.Time).UtcDateTime);
             if (changed) Notify();
         }
 
@@ -311,6 +372,10 @@ namespace TarkovOverlay
             RegexOptions.Compiled);
         private static readonly Regex ModeRegex = new Regex(
             @"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})[^\r\n]*Session mode:\s*(\w+)", RegexOptions.Compiled | RegexOptions.Multiline);
+
+        // Tarkov's server made a new character: the first one, or after resetting the profile
+        private static readonly Regex ResetRegex = new Regex(
+            @"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})[^\r\n]*<--- Response[^\r\n]*/client/game/profile/create\b", RegexOptions.Compiled | RegexOptions.Multiline);
 
         private readonly List<string> _roots;
         private readonly QuestProgress _progress;
@@ -366,7 +431,7 @@ namespace TarkovOverlay
                 string state = newest;
                 foreach (string f in Directory.GetFiles(newest, "*.log"))
                 {
-                    if (IsNotificationLog(f) || IsApplicationLog(f)) state += "|" + new FileInfo(f).Length;
+                    if (IsNotificationLog(f) || IsApplicationLog(f) || IsBackendLog(f)) state += "|" + new FileInfo(f).Length;
                 }
                 if (state == _lastState) return;
                 List<QuestProgress.LogEntry> entries = new List<QuestProgress.LogEntry>();
@@ -379,6 +444,7 @@ namespace TarkovOverlay
         }
 
         private static bool IsNotificationLog(string path) { return Path.GetFileName(path).Contains("notifications"); }
+        private static bool IsBackendLog(string path) { return Path.GetFileName(path).Contains("backend"); }
         private static bool IsApplicationLog(string path) { return Path.GetFileName(path).Contains("application"); }
 
         // Returns the character type that was played last in this session
@@ -392,9 +458,17 @@ namespace TarkovOverlay
                 if (!IsApplicationLog(f)) continue;
                 foreach (Match m in ModeRegex.Matches(ReadShared(f)))
                 {
-                    DateTime local;
-                    if (!DateTime.TryParseExact(m.Groups[1].Value, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out local)) continue;
-                    modes.Add(new KeyValuePair<long, string>(new DateTimeOffset(local).ToUnixTimeSeconds(), m.Groups[2].Value.ToLowerInvariant()));
+                    long time = Seconds(m.Groups[1].Value);
+                    if (time > 0) modes.Add(new KeyValuePair<long, string>(time, m.Groups[2].Value.ToLowerInvariant()));
+                }
+            }
+            foreach (string f in files)
+            {
+                if (!IsBackendLog(f)) continue;
+                foreach (Match m in ResetRegex.Matches(ReadShared(f)))
+                {
+                    long time = Seconds(m.Groups[1].Value);
+                    if (time > 0 && modes.Count > 0) output.Add(new QuestProgress.LogEntry { Profile = ModeAt(modes, time), Status = "reset", Time = time });
                 }
             }
             foreach (string f in files)
@@ -403,8 +477,7 @@ namespace TarkovOverlay
                 foreach (Match m in QuestRegex.Matches(ReadShared(f)))
                 {
                     long time = long.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
-                    string mode = modes.Count > 0 ? modes[0].Value : "regular";
-                    foreach (KeyValuePair<long, string> kv in modes) if (kv.Key <= time) mode = kv.Value;
+                    string mode = ModeAt(modes, time);
                     string type = m.Groups[1].Value;
                     output.Add(new QuestProgress.LogEntry
                     {
@@ -416,6 +489,20 @@ namespace TarkovOverlay
                 }
             }
             return modes.Count > 0 ? modes[modes.Count - 1].Value : null;
+        }
+
+        private static string ModeAt(List<KeyValuePair<long, string>> modes, long time)
+        {
+            string mode = modes.Count > 0 ? modes[0].Value : "regular";
+            foreach (KeyValuePair<long, string> kv in modes) if (kv.Key <= time) mode = kv.Value;
+            return mode;
+        }
+
+        // 0 when it is not a time
+        private static long Seconds(string text)
+        {
+            DateTime local;
+            return DateTime.TryParseExact(text, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out local) ? new DateTimeOffset(local).ToUnixTimeSeconds() : 0;
         }
 
         private static string ReadShared(string path)

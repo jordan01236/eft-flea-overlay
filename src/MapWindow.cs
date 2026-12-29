@@ -230,6 +230,7 @@ namespace TarkovOverlay
         {
             _state = state;
             Quests = new QuestProgress(System.IO.Path.Combine(StateStore.GetFolder(), "quests.json"));
+            Quests.ProfileReset += delegate(string profile, DateTime utc) { Dispatcher.BeginInvoke(new Action(delegate { ForgetOldProfile(profile, utc); })); };
             Quests.Changed += delegate { Dispatcher.BeginInvoke(new Action(delegate { UpdateQuestsFromStash(); RefreshMapAndLists(); })); };
             InitStash();
             if (_state.PinnedTasks != null)
@@ -268,7 +269,7 @@ namespace TarkovOverlay
             Closing += delegate(object s, System.ComponentModel.CancelEventArgs e)
             {
                 e.Cancel = true;
-                Hide();
+                HideAll();
             };
 
             SizeChanged += delegate
@@ -319,6 +320,7 @@ namespace TarkovOverlay
             if (_maps.Count == 0) return;
             Quests.SetCatalog(_maps[0].Quests);
             _needsByItem = null;
+            _foundFor = _foundMapsFor = "";
             UpdateQuestsFromStash();
 
             TarkovMapData chosen = null;
@@ -362,7 +364,7 @@ namespace TarkovOverlay
 
         public void EnsureActiveMapImageLoaded()
         {
-            if (_activeMap == null) return;
+            if (_activeMap == null || (Is3D && !IsVisible)) return;
             string norm = _activeMap.NormalizedName;
             if (MapImageService.TryGetCachedInMemory(norm) != null)
             {
@@ -510,6 +512,15 @@ namespace TarkovOverlay
 
         public void ShowWithoutStealingFocus()
         {
+            _shown = true;
+            if (Is3D)
+            {
+                if (IsVisible) Hide();
+                Show3D();
+                return;
+            }
+            if (_map3D != null && _map3D.IsVisible) _map3D.Hide();
+            bool wasHidden = !IsVisible;
             if (!_hasPositionedOnce)
             {
                 PositionOnSecondMonitor();
@@ -536,7 +547,8 @@ namespace TarkovOverlay
             }
             EnsureActiveMapImageLoaded();
             UpdateClipGeometry();
-            RedrawMapCanvas();
+            if (wasHidden) RefreshMapAndLists(); // Nothing was drawn while it could not be seen
+            else RedrawMapCanvas();
         }
 
         public void ShowWhenReady()
@@ -547,7 +559,8 @@ namespace TarkovOverlay
 
         public void ToggleVisible()
         {
-            if (IsVisible && WindowState != WindowState.Minimized) Hide();
+            Window w = Is3D ? _map3D : (Window)this;
+            if (w != null && w.IsVisible && w.WindowState != WindowState.Minimized) HideAll();
             else ShowWithoutStealingFocus();
         }
 
@@ -555,6 +568,7 @@ namespace TarkovOverlay
         public void ApplyQueuedMapFromLog(string normalizedMapName, bool showOnSecondMonitor)
         {
             if (string.IsNullOrEmpty(normalizedMapName)) return;
+            Quests.Look(Quests.Played);
             _liveRaidMapNormalizedName = normalizedMapName;
             _mapLocked = true;
             _inRaid = true;
@@ -576,6 +590,7 @@ namespace TarkovOverlay
                     _selectedKey = null;
                     _selectedExtract = null;
                     _selectedTask = null;
+                    _findPick = null;
                 }
             }
 
@@ -592,7 +607,7 @@ namespace TarkovOverlay
             if (showOnSecondMonitor)
             {
                 // Loading into a raid does not undo a minimize; taking a screenshot does
-                if (WindowState == WindowState.Minimized) { }
+                if ((Is3D && _map3D != null ? _map3D.WindowState : WindowState) == WindowState.Minimized) { }
                 else if (_activeMap != null) ShowWithoutStealingFocus();
                 else _pendingShowOnMapsLoaded = true;
             }
@@ -923,6 +938,7 @@ namespace TarkovOverlay
 
             // Layer 2: Slim Floating Corner Chips (Top-Left + Top-Right)
             _clippedContentHost.Children.Add(BuildTopLeftChip());
+            _clippedContentHost.Children.Add(Build3DButton());
             _clippedContentHost.Children.Add(BuildTopRightLayerRail());
             _clippedContentHost.Children.Add(BuildZoomChip());
             _clippedContentHost.Children.Add(BuildFloorChip());
@@ -1371,7 +1387,7 @@ namespace TarkovOverlay
             hideBtn.Foreground = TextSecondaryBrush;
             hideBtn.Padding = new Thickness(3, 0, 2, 1);
             hideBtn.ToolTip = "Hide the map. Double-click the overlay's icon beside the clock, or take a new raid screenshot, to bring it back";
-            hideBtn.Click += delegate { Hide(); };
+            hideBtn.Click += delegate { HideAll(); };
             sp.Children.Add(hideBtn);
 
             chip.MouseLeftButtonDown += DragWindow;
@@ -1705,7 +1721,7 @@ namespace TarkovOverlay
             // Row 1: the picked extract, key or task, with a button to clear it
             _compactDockGrid = new Grid { Margin = new Thickness(0, 0, 0, 7), Background = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = "Open the list", Visibility = Visibility.Collapsed };
             foreach (GridLength width in new GridLength[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto, GridLength.Auto }) _compactDockGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
-            _compactDockGrid.MouseLeftButtonUp += delegate { OpenBottomTab(_selectedKey != null ? "keys" : _selectedTask != null || RoutePicks().Count > 0 ? "tasks" : "extracts"); };
+            _compactDockGrid.MouseLeftButtonUp += delegate { OpenBottomTab(_findPick != null ? "find" : _selectedKey != null ? "keys" : _selectedTask != null || RoutePicks().Count > 0 ? "tasks" : "extracts"); };
 
             _compactExtractDot = new Ellipse { Width = 8, Height = 8, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 8, 0) };
             _compactExtractTitle = new TextBlock { FontSize = 12.5, MaxWidth = 260, FontWeight = FontWeights.SemiBold, Foreground = TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
@@ -1719,7 +1735,8 @@ namespace TarkovOverlay
             {
                 e.Handled = true;
                 // Something picked on top of a route: back to the route
-                bool onTop = _selectedKey != null || _selectedTask != null;
+                bool onTop = _selectedKey != null || _selectedTask != null || _findPick != null;
+                _findPick = null;
                 _selectedKey = null;
                 _selectedTask = null;
                 if (!onTop || RoutePicks().Count == 0) { _selectedExtract = null; _routePicks.Clear(); }
@@ -1854,7 +1871,7 @@ namespace TarkovOverlay
             _sheetTopBar.Children.Add(arrowSide);
 
             // Typographic Tabs on Left (with 2px active underline)
-            StackPanel leftTabs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            WrapPanel leftTabs = new WrapPanel { VerticalAlignment = VerticalAlignment.Center }; // On two lines in a small window
 
             _tabExtractsBtn = CreateTabButton("Extracts (0)", out _tabExtractsText, out _tabExtractsUnderline);
             _tabExtractsBtn.Click += delegate
@@ -1862,6 +1879,7 @@ namespace TarkovOverlay
                 OpenBottomTab("extracts");
             };
             leftTabs.Children.Add(_tabExtractsBtn);
+            leftTabs.Children.Add(BuildRouteTab());
 
             _tabTasksBtn = CreateTabButton("★ Tasks (0)", out _tabTasksText, out _tabTasksUnderline);
             _tabTasksBtn.Margin = new Thickness(13, 0, 0, 0);
@@ -1886,8 +1904,10 @@ namespace TarkovOverlay
                 OpenBottomTab("loot");
             };
             leftTabs.Children.Add(_tabLootBtn);
+            leftTabs.Children.Add(BuildFindTab());
             leftTabs.Children.Add(BuildItemsTab());
             leftTabs.Children.Add(BuildStashTab());
+            leftTabs.Children.Add(BuildHideoutTab());
 
             _sheetTopBar.Children.Add(leftTabs);
             Grid.SetRow(_sheetTopBar, 2);
@@ -1951,6 +1971,7 @@ namespace TarkovOverlay
                 if (_activeBottomTab == "keys") _keySearchQuery = typed;
                 else if (_activeBottomTab == "items") SetItemQuery(typed);
                 else if (_activeBottomTab == "stash") _stashSearchQuery = typed;
+                else if (_activeBottomTab == "find") _findQuery = typed;
                 else _taskSearchQuery = typed;
                 bool empty = string.IsNullOrEmpty(_taskSearchBox.Text);
                 _taskSearchPlaceholder.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
@@ -2203,10 +2224,16 @@ namespace TarkovOverlay
             bool onLootTab = (_activeBottomTab == "loot");
             bool onItemsTab = (_activeBottomTab == "items");
             bool onStashTab = (_activeBottomTab == "stash");
-            bool onExtractsTab = !onTasksTab && !onKeysTab && !onLootTab && !onItemsTab && !onStashTab;
+            bool onRouteTab = (_activeBottomTab == "route");
+            bool onFindTab = (_activeBottomTab == "find");
+            bool onHideoutTab = (_activeBottomTab == "hideout");
+            bool onExtractsTab = !onHideoutTab && !onRouteTab && !onFindTab && !onTasksTab && !onKeysTab && !onLootTab && !onItemsTab && !onStashTab;
             SaveButtons();
             RefreshItemsTab(onItemsTab);
             RefreshStashTab(onStashTab);
+            RefreshRouteTab(onRouteTab);
+            RefreshFindTab(onFindTab);
+            RefreshHideoutTab(onHideoutTab);
             RefreshLegend();
             SetLayer(_layerUnBtn, _showUnLayer, AppleBlueBrush);
             SetLayer(_layerLootBtn, _showLootLayer, LootGoldBrush);
@@ -2232,15 +2259,16 @@ namespace TarkovOverlay
                 bool active = kv.Key == _keyFilter;
                 SetPicked(kv.Value, active);
             }
-            if (_taskSearchBox != null && (onTasksTab || onKeysTab || onItemsTab || onStashTab))
+            if (_taskSearchBox != null && (onTasksTab || onKeysTab || onItemsTab || onStashTab || onFindTab))
             {
                 // Tasks, Keys, Items and Stash share the search box, each with its own text
-                string query = onKeysTab ? _keySearchQuery : onItemsTab ? _itemSearchQuery : onStashTab ? _stashSearchQuery : _taskSearchQuery;
+                string query = onKeysTab ? _keySearchQuery : onItemsTab ? _itemSearchQuery : onStashTab ? _stashSearchQuery : onFindTab ? _findQuery : _taskSearchQuery;
                 if (_taskSearchBox.Text.Trim() != query) _taskSearchBox.Text = query;
                 _taskSearchPlaceholder.Text = onKeysTab
                     ? "Search keys, rooms, or quests (e.g. dorm, office, pharmacist)..."
                     : onItemsTab ? "Search any item for its price and quests, or a quest (e.g. bandage, salewa, shortage)..."
                     : onStashTab ? "Search your stash..."
+                    : onFindTab ? "Find an item on the map (e.g. morphine, ledx, duct tape)..."
                     : "Search tasks, quest items, or buildings (e.g. dorms, watch, mole, gas)...";
                 _taskSearchBox.ToolTip = null;
             }
@@ -2262,7 +2290,7 @@ namespace TarkovOverlay
 
             if (_extractFilterPanel != null) _extractFilterPanel.Visibility = onExtractsTab ? Visibility.Visible : Visibility.Collapsed;
             if (_taskFilterPanel != null) _taskFilterPanel.Visibility = onTasksTab ? Visibility.Visible : Visibility.Collapsed;
-            if (_taskSearchContainer != null) _taskSearchContainer.Visibility = (onTasksTab || onKeysTab || onItemsTab || onStashTab) ? Visibility.Visible : Visibility.Collapsed;
+            if (_taskSearchContainer != null) _taskSearchContainer.Visibility = (onTasksTab || onKeysTab || onItemsTab || onStashTab || onFindTab) ? Visibility.Visible : Visibility.Collapsed;
 
             if (_scavExtractsBtn != null)
             {
@@ -2291,6 +2319,9 @@ namespace TarkovOverlay
 
         public void RefreshMapAndLists()
         {
+            Sync3D();
+            if (Is3D && !IsVisible) return;
+            if (_selectedKey != null || _selectedTask != null || _selectedExtract != null) _findPick = null; // One picked place at a time
             UpdateControlsAppearance();
             UpdateLiveIndicatorsAndBanner();
             UpdateCompactDockSummary();
@@ -2417,7 +2448,7 @@ namespace TarkovOverlay
             else
             {
                 MapExtractPoint nearestEx = ClosestExtract(GetFilteredExtracts());
-                double nearestExDist = nearestEx == null ? 0.0 : Dist2D(_lastLocation.X, _lastLocation.Z, nearestEx.X, nearestEx.Z);
+                double nearestExDist = nearestEx == null ? 0.0 : ExtractDistance(nearestEx);
                 zoneLabel = nearestEx != null
                     ? string.Format("{0:0}m to {1}", nearestExDist, nearestEx.Name)
                     : "Pinned";
@@ -2485,8 +2516,8 @@ namespace TarkovOverlay
         private void UpdateCompactDockSummary()
         {
             if (_compactDockGrid == null) return;
-            MapRoute route = _selectedKey == null && _selectedTask == null ? PlanRoute() : null;
-            bool picked = _activeMap != null && (route != null || _selectedKey != null || _selectedExtract != null || _selectedTask != null);
+            MapRoute route = _selectedKey == null && _selectedTask == null && _findPick == null ? PlanRoute() : null;
+            bool picked = _activeMap != null && (route != null || _selectedKey != null || _selectedExtract != null || _selectedTask != null || _findPick != null);
             _compactDockGrid.Visibility = picked && !_isSheetExpanded ? Visibility.Visible : Visibility.Collapsed;
             _routeDoneBtn.Visibility = route != null && route.Stops.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (!picked) return;
@@ -2504,7 +2535,18 @@ namespace TarkovOverlay
 
             double x, z;
             string about;
-            if (_selectedTask != null)
+            if (_findPick != null)
+            {
+                WorldPoint2D at;
+                string name;
+                PickedPlace(out at, out name);
+                x = at.X;
+                z = at.Z;
+                _compactExtractDot.Fill = FindPinkBrush;
+                _compactExtractTitle.Text = name;
+                about = ItemOdds.Text(_findPick.Odds) + (_findPick.Odds < 0 ? "" : " by older data");
+            }
+            else if (_selectedTask != null)
             {
                 x = _selectedTask.X;
                 z = _selectedTask.Z;
@@ -2524,7 +2566,7 @@ namespace TarkovOverlay
             if (hasPos)
             {
                 double brg = BearingBetween(_activeMap, _lastLocation.X, _lastLocation.Z, x, z);
-                _compactExtractDist.Text = string.Format("{0:0}m {1}", Dist2D(_lastLocation.X, _lastLocation.Z, x, z), BearingToCardinal(brg));
+                _compactExtractDist.Text = string.Format("{0:0}m {1}", WalkFromMe(x, z), BearingToCardinal(brg));
                 about += " · " + RelativeTurnText(_activeMap.WorldYawToCompassBearing(_lastLocation.WorldYawDeg), brg);
             }
             _compactExtractSub.Text = about;
@@ -2970,6 +3012,7 @@ namespace TarkovOverlay
 
             // 5. Loot, then extracts so that their names stay readable
             DrawLoot(toCanvas, cw, ch);
+            DrawFound(toCanvas, cw, ch);
             DrawUnSpawns(toCanvas, cw, ch);
             DrawNames(toCanvas, cw, ch, topPad, bottomPad);
             List<MapExtractPoint> visibleExtracts = GetFilteredExtracts();
@@ -3091,46 +3134,24 @@ namespace TarkovOverlay
             DrawKeyLocks(toCanvas, cw, ch, topPad, bottomPad);
 
             // 7. Dashed Route Line to Selected Extract, Task Building or Key
-            MapRoute route = _selectedTask == null && _selectedKey == null ? PlanRoute() : null;
+            MapRoute route = _selectedTask == null && _selectedKey == null && _findPick == null ? PlanRoute() : null;
             if (route != null) DrawRoute(route, toCanvas, cw, ch, topPad, bottomPad);
             if (route == null && hasPos && ownExtracts.Count > 0)
             {
                 // Also next to the line to something you picked: green dotted line to the closest extract that needs nothing, orange to one that needs something and is closer
-                Point pYou = toCanvas(_lastLocation.X, _lastLocation.Z);
                 MapExtractPoint closest = ClosestExtract(ownExtracts);
                 MapExtractPoint sooner = ownExtracts.Find(delegate(MapExtractPoint e) { return !IsHostile(e); });
                 // Orange only when it is really closer, not when both are in the same place
                 bool toSooner = sooner != null && !IsFreeExtract(sooner) && (!IsFreeExtract(closest) || ExtractDistance(sooner) < ExtractDistance(closest) - 1), toClosest = sooner != closest || IsFreeExtract(closest);
                 if (sooner == _selectedExtract) toSooner = false; // It has the line of what you picked already
                 if (closest == _selectedExtract) toClosest = false;
-                if (toSooner) DrawDottedLine(pYou, toCanvas(sooner.X, sooner.Z), AppleOrangeBrush);
-                if (toClosest) DrawDottedLine(pYou, toCanvas(closest.X, closest.Z), IsFreeExtract(closest) ? AppleGreenBrush : AppleRedBrush);
-                Rect taken = toSooner ? DrawLineName(sooner, pYou, toCanvas(sooner.X, sooner.Z), AppleOrangeBrush, Rect.Empty, cw, ch, topPad, bottomPad) : Rect.Empty;
-                if (toClosest) DrawLineName(closest, pYou, toCanvas(closest.X, closest.Z), IsFreeExtract(closest) ? AppleGreenBrush : AppleRedBrush, taken, cw, ch, topPad, bottomPad);
+                List<Point> soonerWay = toSooner ? WayOnCanvas(Me(), new WorldPoint2D(sooner.X, sooner.Z), false, toCanvas) : null, closestWay = toClosest ? WayOnCanvas(Me(), new WorldPoint2D(closest.X, closest.Z), false, toCanvas) : null;
+                if (toSooner) DrawDottedLine(soonerWay, AppleOrangeBrush);
+                if (toClosest) DrawDottedLine(closestWay, IsFreeExtract(closest) ? AppleGreenBrush : AppleRedBrush);
+                Rect taken = toSooner ? DrawLineName(sooner, soonerWay, AppleOrangeBrush, Rect.Empty, cw, ch, topPad, bottomPad) : Rect.Empty;
+                if (toClosest) DrawLineName(closest, closestWay, IsFreeExtract(closest) ? AppleGreenBrush : AppleRedBrush, taken, cw, ch, topPad, bottomPad);
             }
-            if (route == null && hasPos && (_selectedExtract != null || _selectedTask != null || _selectedKey != null))
-            {
-                Point pYou = toCanvas(_lastLocation.X, _lastLocation.Z);
-                MapLock keyLock = _selectedKey != null ? ClosestLock(_selectedKey) : null;
-                Point pDst = keyLock != null ? toCanvas(keyLock.X, keyLock.Z) : _selectedExtract != null
-                    ? toCanvas(_selectedExtract.X, _selectedExtract.Z)
-                    : toCanvas(_selectedTask.X, _selectedTask.Z);
-                SolidColorBrush routeColor = (_selectedExtract != null || keyLock != null)
-                    ? AppleYellowBrush
-                    : (_selectedTask.Kind == "quest_item" ? AppleYellowBrush : ApplePurpleBrush);
-
-                _mapCanvas.Children.Add(new Line
-                {
-                    X1 = pYou.X, Y1 = pYou.Y, X2 = pDst.X, Y2 = pDst.Y,
-                    Stroke = BrushFromHex("#CC000000"), StrokeThickness = 4.5, IsHitTestVisible = false
-                });
-                _mapCanvas.Children.Add(new Line
-                {
-                    X1 = pYou.X, Y1 = pYou.Y, X2 = pDst.X, Y2 = pDst.Y,
-                    Stroke = routeColor, StrokeThickness = 2.2,
-                    StrokeDashArray = new DoubleCollection { 4, 3 }, IsHitTestVisible = false
-                });
-            }
+            if (route == null && hasPos) DrawWaysToPicked(toCanvas);
 
             // 8. Glowing YOU Pin + Exact Projected Vision Cone
             if (hasPos)
@@ -3318,9 +3339,7 @@ namespace TarkovOverlay
             {
                 list.Sort(delegate(MapExtractPoint a, MapExtractPoint b)
                 {
-                    double da = Dist2D(_lastLocation.X, _lastLocation.Z, a.X, a.Z);
-                    double db = Dist2D(_lastLocation.X, _lastLocation.Z, b.X, b.Z);
-                    return da.CompareTo(db);
+                    return ExtractDistance(a).CompareTo(ExtractDistance(b));
                 });
             }
             return list;
@@ -3329,6 +3348,7 @@ namespace TarkovOverlay
         private void RebuildBottomList()
         {
             if (_bottomListPanel == null) return;
+            if (Is3D && !IsVisible) { Sync3D(); return; }
             _bottomListPanel.Children.Clear();
             _listRun++;
             if (_activeMap == null) return;
@@ -3336,6 +3356,18 @@ namespace TarkovOverlay
             if (_activeBottomTab == "tasks")
             {
                 RebuildTaskList();
+            }
+            else if (_activeBottomTab == "route")
+            {
+                RebuildRouteList();
+            }
+            else if (_activeBottomTab == "find")
+            {
+                RebuildFindList();
+            }
+            else if (_activeBottomTab == "hideout")
+            {
+                RebuildHideoutList();
             }
             else if (_activeBottomTab == "loot")
             {
@@ -3484,7 +3516,7 @@ namespace TarkovOverlay
 
         private double ExtractDistance(MapExtractPoint ex)
         {
-            return Dist2D(_lastLocation.X, _lastLocation.Z, ex.X, ex.Z);
+            return WalkFromMe(ex.X, ex.Z);
         }
 
         private static bool IsUn(MapExtractPoint ex)
@@ -3499,23 +3531,22 @@ namespace TarkovOverlay
         }
 
         // Says on the visible part of the line where it leads, so you need not zoom out to see its end
-        private Rect DrawLineName(MapExtractPoint ex, Point from, Point to, Brush color, Rect taken, double cw, double ch, double topPad, double bottomPad)
+        private Rect DrawLineName(MapExtractPoint ex, List<Point> way, Brush color, Rect taken, double cw, double ch, double topPad, double bottomPad)
         {
-            double first = 0, last = 1;
             Rect view = new Rect(8, topPad + 4, Math.Max(1, cw - 16), Math.Max(1, ch - topPad - bottomPad - 8));
-            foreach (double[] side in new double[][] { new double[] { from.X, to.X - from.X, view.Left, view.Right }, new double[] { from.Y, to.Y - from.Y, view.Top, view.Bottom } })
+            // The points of it that are in view, one every few pixels
+            List<Point> seen = new List<Point>();
+            for (int i = 1; i < way.Count; i++)
             {
-                if (Math.Abs(side[1]) < 0.001)
+                Vector leg = way[i] - way[i - 1];
+                int steps = (int)Math.Min(400, Math.Ceiling(leg.Length / 6.0));
+                for (int s = 0; s < steps; s++)
                 {
-                    if (side[0] < side[2] || side[0] > side[3]) return Rect.Empty;
-                    continue;
+                    Point p = way[i - 1] + leg * ((double)s / steps);
+                    if (view.Contains(p)) seen.Add(p);
                 }
-                double a = (side[2] - side[0]) / side[1], b = (side[3] - side[0]) / side[1];
-                first = Math.Max(first, Math.Min(a, b));
-                last = Math.Min(last, Math.Max(a, b));
             }
-            double length = Math.Sqrt((to.X - from.X) * (to.X - from.X) + (to.Y - from.Y) * (to.Y - from.Y));
-            if ((last - first) * length < 90) return Rect.Empty; // Too short: the name at its end is right there
+            if (seen.Count < 15) return Rect.Empty; // Too short: the name at its end is right there
 
             Border label = new Border
             {
@@ -3533,8 +3564,7 @@ namespace TarkovOverlay
             Rect place = Rect.Empty;
             foreach (double part in new double[] { 0.5, 0.7, 0.35, 0.85 })
             {
-                double t = first + (last - first) * part;
-                Point p = new Point(from.X + (to.X - from.X) * t, from.Y + (to.Y - from.Y) * t);
+                Point p = seen[(int)((seen.Count - 1) * part)];
                 place = new Rect(Math.Max(view.Left, Math.Min(view.Right - wide, p.X - wide / 2)), Math.Max(view.Top, Math.Min(view.Bottom - high, p.Y - high / 2)), wide, high);
                 if (taken.IsEmpty || !place.IntersectsWith(taken)) break;
             }
@@ -3544,14 +3574,14 @@ namespace TarkovOverlay
             return place;
         }
 
-        private void DrawDottedLine(Point from, Point to, Brush color)
+        private void DrawDottedLine(List<Point> way, Brush color)
         {
             foreach (bool outline in new bool[] { true, false })
             {
                 double size = outline ? 6.5 : 4.0;
-                _mapCanvas.Children.Add(new Line
+                _mapCanvas.Children.Add(new Polyline
                 {
-                    X1 = from.X, Y1 = from.Y, X2 = to.X, Y2 = to.Y,
+                    Points = new PointCollection(way),
                     Stroke = outline ? BrushFromHex("#CC000000") : color, StrokeThickness = size,
                     StrokeDashArray = new DoubleCollection { 0, 9.0 / size }, // Gaps are counted in line widths
                     StrokeDashCap = PenLineCap.Round, IsHitTestVisible = false
@@ -3678,6 +3708,7 @@ namespace TarkovOverlay
 
         private void DrawLoot(Func<double, double, Point> toCanvas, double cw, double ch)
         {
+            if (FoundHere()) return; // Its places would be lost among all the other loot
             bool near = LootNearNow();
             MapFloor floor = ShownFloor();
             List<string> drawn = new List<string>();
@@ -3763,7 +3794,12 @@ namespace TarkovOverlay
             _legendPanel.Children.Clear();
             List<SolidColorBrush> colors = new List<SolidColorBrush>();
             List<string> names = new List<string>();
-            if (_activeMap != null)
+            if (_activeMap != null && FoundHere())
+            {
+                colors.Add(FindPinkBrush);
+                names.Add(_findItem.Name + " (brighter = better odds)");
+            }
+            else if (_activeMap != null)
             {
                 foreach (MapLootGroup g in _activeMap.Loot)
                 {
@@ -4228,7 +4264,7 @@ namespace TarkovOverlay
                 DockPanel dock = new DockPanel();
                 if (hasPos)
                 {
-                    double dist = Dist2D(_lastLocation.X, _lastLocation.Z, ex.X, ex.Z);
+                    double dist = ExtractDistance(ex);
                     double brg = BearingBetween(_activeMap, _lastLocation.X, _lastLocation.Z, ex.X, ex.Z);
                     string turn = RelativeTurnText(myBearing, brg);
 

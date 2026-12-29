@@ -101,6 +101,7 @@ namespace TarkovOverlay
                 SetStashNote(shot.Problem ?? "No items found in the last screenshot.", true);
                 return;
             }
+            Quests.Look(Quests.Played); // It is the stash of the character you play
             int unread = _stash.Add(Quests.Current, shot, path);
             string note = "Last screenshot: " + CountText(shot.Items.Count, "item") + " read" + (shot.Box != null ? " in " + shot.Box.Name : "") + ".";
             if (shot.Problem != null) note += " " + shot.Problem;
@@ -112,6 +113,7 @@ namespace TarkovOverlay
         {
             _stashNote = text;
             _stashNoteBad = bad;
+            Sync3D();
             if (_isSheetExpanded && _activeBottomTab == "stash") RebuildBottomList();
         }
 

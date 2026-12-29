@@ -48,6 +48,8 @@ namespace TarkovOverlay
         public double Y;
         public double Z;
         public MapFloor Floor; // Null on a map with one level
+        public string Container; // Its kind in the game's files; null for loose loot
+        public string[] Items;   // What can lie here, for loose loot
     }
 
     public class MapLootGroup
@@ -113,11 +115,13 @@ namespace TarkovOverlay
         public double Z { get; set; }
         public List<WorldPoint2D> Outline { get; set; }
         public List<string> Needs { get; set; } // Keys and items to bring; empty when you can just go and do it
+        public List<double[]> Places { get; set; } // Every exact spot (x, y, z) when the item can be in several; X, Y and Z are then their middle
 
         public MapTaskSpot()
         {
             Outline = new List<WorldPoint2D>();
             Needs = new List<string>();
+            Places = new List<double[]>();
         }
 
         public string UniqueKey
@@ -668,6 +672,13 @@ namespace TarkovOverlay
                     Dictionary<string, object> pos = (Dictionary<string, object>)c["position"];
                     LootPlace at = new LootPlace { X = GetDouble(pos, "x"), Y = GetDouble(pos, "y"), Z = GetDouble(pos, "z") };
                     at.Floor = MapFloors.At(md.NormalizedName, at.X, at.Y, at.Z);
+                    if (listName == "lootContainers") at.Container = GetString(c, "lootContainer");
+                    else
+                    {
+                        ArrayList can = GetList(c, "items");
+                        at.Items = new string[can.Count];
+                        for (int i = 0; i < at.Items.Length; i++) at.Items[i] = can[i] as string;
+                    }
                     g.Points.Add(at);
                 }
             }
@@ -975,6 +986,11 @@ namespace TarkovOverlay
                                 Y = cy,
                                 Z = cz
                             };
+                            foreach (object pRaw in positions)
+                            {
+                                Dictionary<string, object> p = pRaw as Dictionary<string, object>;
+                                if (p != null) spot.Places.Add(new double[] { GetDouble(p, "x"), GetDouble(p, "y"), GetDouble(p, "z") });
+                            }
                             // Give quest item building spots a visible room footprint pad (>= 6m)
                             double halfW = Math.Max(4.5, (maxX - minX) * 0.5 + 3.0);
                             double halfH = Math.Max(4.5, (maxZ - minZ) * 0.5 + 3.0);
@@ -1337,7 +1353,7 @@ namespace TarkovOverlay
             return sb.ToString().Trim();
         }
 
-        private static Dictionary<string, string> ParseStringTable(string json)
+        internal static Dictionary<string, string> ParseStringTable(string json)
         {
             Dictionary<string, string> en = new Dictionary<string, string>(StringComparer.Ordinal);
             if (string.IsNullOrEmpty(json)) return en;
