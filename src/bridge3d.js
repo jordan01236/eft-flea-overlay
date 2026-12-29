@@ -65,7 +65,6 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
 
   // ==================== the frame ====================
   const ICON = {
-    bring: '<path d="M6 9a6 6 0 0 1 12 0v11H6zM9.500 3.500V2h5v1.500M9 20v-6h6v6M9 9.500h6"/>',
     maps: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>', quests: '<path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>', items: '<path d="m12 3 8 4.5v9L12 21l-8-4.500v-9L12 3zM4 7.500l8 4.500 8-4.500M12 12v9"/>',
     route: '<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h8a4 4 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h8"/>', find: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="m20.500 20.500-5.300-5.300"/>', stash: '<path d="M3 8h18v12H3zM5 8V4h14v4M9.500 12h5"/>', hideout: '<path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/>',
     layers: '<path d="m12 3 9 5-9 5-9-5 9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/>', quiz: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>', settings: '<path d="M3 6h10M19 6h2M3 12h2M11 12h10M3 18h8M17 18h4"/><circle cx="16" cy="6" r="2.500"/><circle cx="8" cy="12" r="2.500"/><circle cx="14" cy="18" r="2.500"/>' };
@@ -79,13 +78,13 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
   grip.onpointerup = grip.onlostpointercapture = () => { grip.onpointermove = null; };
   grip.ondblclick = () => keep.set('ovWidth', widen(336));
   document.body.append(bar, pane, wide);
-  const PANES = { maps: 'Maps', quests: 'Quests', bring: 'Bring this', items: 'Items you need', route: 'Route', find: 'Find', layers: 'Layers', settings: 'Settings' }, WIDE = ['hideout', 'stash', 'allquests'];
+  const PANES = { maps: 'Maps', quests: 'Quests', items: 'Items you need', route: 'Route', find: 'Find', layers: 'Layers', settings: 'Settings' }, WIDE = ['hideout', 'stash', 'allquests'];
   const tabs = {}, sec = {}; let tab = '', S = null; const D = {};
   // A panel can be a window of its own: the same elements, moved to that window. pops: panel -> { win, body, foot }
   const pops = new Map(), on = k => tab === k || pops.has(k), box = k => pops.get(k)?.body || body;
   document.getElementById = id => { let e = Document.prototype.getElementById.call(document, id); if (!e) for (const p of pops.values()) if ((e = p.root.querySelector('#' + id))) break; return e; };
   for (const k in PANES) body.append(sec[k] = el('section'));
-  for (const [k, name] of [['maps', 'Maps'], ['quests', 'Quests'], ['bring', 'Bring'], ['items', 'Items'], ['route', 'Route'], ['find', 'Find'], ['stash', 'Stash'], ['hideout', 'Hideout'], ['layers', 'Layers'], ['', ''], ['quiz', 'Quiz'], ['settings', 'Settings']]) {
+  for (const [k, name] of [['maps', 'Maps'], ['quests', 'Quests'], ['items', 'Items'], ['route', 'Route'], ['find', 'Find'], ['stash', 'Stash'], ['hideout', 'Hideout'], ['layers', 'Layers'], ['', ''], ['quiz', 'Quiz'], ['settings', 'Settings']]) {
     if (!k) { bar.append(el('div', 'gap')); continue; }
     const b = tabs[k] = el('button'); b.innerHTML = `<svg viewBox="0 0 24 24">${ICON[k]}</svg>${name}`; bar.append(b);
     b.onclick = () => { if (k === 'quiz') { open(''); $('bDrill').click(); } else open(k === tab ? '' : k); };
@@ -99,11 +98,15 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
     pane.classList.toggle('show', !!t && !w); wide.classList.toggle('show', w); paneTitle.textContent = PANES[t] || ''; body.scrollTop = 0; wide.scrollTop = 0;
     keep.set('ovTab', t); wants(); if (w) wide.replaceChildren(el('p', 'dim', 'Loading...')); feet(); if (D[t]) draw[t]?.();
   }
-  const wants = () => send('want', { id: [tab, ...pops.keys()].filter(t => t === 'items' || t === 'bring' || WIDE.includes(t)).join() });
+  // The Quests panel has two faces: what to pack for a map before a raid, and the quests on the shown map. A raid that starts or ends turns it
+  let packing = false; const atPack = () => packing && on('quests');
+  function turnQuests(pack) { if (packing === pack) return; packing = pack; wants(); feet(); if (S) drawQuests(); if (on('quests')) box('quests').scrollTop = 0; }
+  function openQuests() { turnQuests(false); open('quests'); }
+  const wants = () => send('want', { id: [tab, ...pops.keys()].map(t => t === 'quests' && packing ? 'bring' : t).filter(t => t === 'items' || t === 'bring' || WIDE.includes(t)).join() });
   function feet() { feetOf(tab, foot); for (const [k, p] of pops) feetOf(k, p.foot); }
   function feetOf(tab, foot) {
     foot.replaceChildren();
-    if (tab === 'quests') foot.append(btn('All quests', 'b', () => open('allquests')), btn('Route all quests', 'b', () => planAll()));
+    if (tab === 'quests') foot.append(btn('All quests', 'b', () => open('allquests')), !packing && btn('Route all quests', 'b', () => planAll()) || '');
     else if (tab === 'items') foot.append(btn('My hideout', 'b', () => open('hideout')), btn('My stash', 'b', () => open('stash')));
     else if (tab === 'maps') foot.append(btn('Use the 2D map', 'b', () => send('flat'), 'The flat map with mines, spawns and loot. Its yellow button brings you back here'));
   }
@@ -546,8 +549,8 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
         onWay(p.stops.length); if (p.end) { const r = el('div', 'exit', el('div', 'f', 'Then out: ' + p.end.name, p.end.note && el('small', '', p.end.note)), p.end.leg >= 0 && el('b', '', meters(p.end.leg))); if (p.end.p) r.onclick = () => flyTo(p.end.p); frag.push(r); }
         frag.push(el('p', 'dim', 'About ' + meters(p.total) + (p.foot ? ' on foot' : ' in straight lines') + (routeLoot().length ? ', plus ' + meters(routeLoot().reduce((n, x) => n + x.extra, 0)) + ' for loot' : '') + (me ? '. ' : ' from the first stop. ') + 'Follow the line from stop to stop; the part to the next stop is the bright one.' + (me ? '' : ' After a raid screenshot the route starts where you are.')));
       }
-      frag.push(el('div', 'duo', btn('Change quests', 'b', () => open('quests')), btn('Clear route', 'b', () => setPlan([]))));
-    } else frag.push(el('h3', '', 'Best route'), el('p', 'dim', 'The shortest way past your quests, then out.'), el('div', 'duo', btn('Route all quests', 'b y', () => planAll()), btn('Pick quests', 'b', () => open('quests'))));
+      frag.push(el('div', 'duo', btn('Change quests', 'b', () => openQuests()), btn('Clear route', 'b', () => setPlan([]))));
+    } else frag.push(el('h3', '', 'Best route'), el('p', 'dim', 'The shortest way past your quests, then out.'), el('div', 'duo', btn('Route all quests', 'b y', () => planAll()), btn('Pick quests', 'b', () => openQuests())));
     frag.push(el('h3', '', 'Exits'), el('p', 'dim', (S.you ? 'Closest first. ' : '') + (S.plan ? 'Click one to end your route there.' : 'Click one for the route.') + (S.exitsRead ? ' ' + S.exitsRead + ' exits of this raid read.' : '')));
     const raid = S.exits.filter(x => x.raid), rest = S.exits.filter(x => !x.raid); for (const x of raid) frag.push(exitRow(x));
     for (const [k, name] of [['pmc', raid.length ? 'Not in this raid' : ''], ['scav', 'Scav'], ['shared', 'Co-op'], ['transit', 'Transits']]) {
@@ -560,7 +563,7 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
   // ==================== quests ====================
   let marks = [], openId = null, cards = new Map();
   let ticked = {}; try { ticked = JSON.parse(keep.get('ovTicked', '{}')) || {}; } catch (e) { }
-  const tickKey = (q, s) => S.profile + '|' + q.id + '|' + s.text, saveTicks = () => { keep.set('ovTicked', JSON.stringify(ticked)); if (on('bring')) drawBring(); };
+  const tickKey = (q, s) => S.profile + '|' + q.id + '|' + s.text, saveTicks = () => { keep.set('ovTicked', JSON.stringify(ticked)); if (atPack()) drawQuests(); };
   const near = spots => !me ? spots[0] : spots.reduce((a, b) => Math.hypot(b[0] - me.x, b[2] - me.z, (b[1] - (me.y ?? b[1])) * 2) < Math.hypot(a[0] - me.x, a[2] - me.z, (a[1] - (me.y ?? a[1])) * 2) ? b : a);
   function select(id, scroll) {
     openId = id; for (const [k, c] of cards) c.classList.toggle('open', k === id); for (const m of marks) m.d.classList.toggle('sel', m.sub === id); if (scroll) cards.get(id)?.scrollIntoView({ block: 'nearest' });
@@ -571,7 +574,7 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
       if (ticked[tickKey(q, s)]) return;
       for (const p of s.spots) {
         addMark('ovq', q.id, p, q.name, String(n + 1), '', 'ovq', true, q.name + ': ' + s.text);
-        const m = mk[mk.length - 1]; m.step = s.text; m.p = p; m.no = n + 1; m.d.classList.add('ovm'); m.d.onclick = () => { if (!on('quests')) open('quests'); select(q.id, true); }; marks.push(m);
+        const m = mk[mk.length - 1]; m.step = s.text; m.p = p; m.no = n + 1; m.d.classList.add('ovm'); m.d.onclick = () => { if (!on('quests') || packing) openQuests(); select(q.id, true); }; marks.push(m);
       }
     }));
     layerOn.ovq = questsOn; select(openId); markTo(); numberMarks(); window.__wake?.(6);
@@ -579,7 +582,7 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
   function finish(q) { if (inPlan(q)) setPlan(planSteps().filter(s => s.q !== q.id)); else if (to?.q === q.id) clearWay(); send('done', { id: q.id }); say(q.name + ' marked done.', 'Undo', () => send('active', { id: q.id })); }
   const stopNo = (q, s) => (plan()?.stops.findIndex(x => x.q === q.id && x.t === s.text) ?? -1) + 1;
   function drawQuests() {
-    const Q = sec.quests, y = box('quests').scrollTop, frag = [who()]; cards = new Map();
+    const Q = sec.quests, y = box('quests').scrollTop, frag = [who(), segs([[true, 'Before raid'], [false, 'In raid']], packing, turnQuests, 'grey')]; cards = new Map(); if (packing) { Q.replaceChildren(...frag, ...packList()); if (on('quests')) box('quests').scrollTop = y; return; }
     frag.push(el('h3', '', 'Active on ' + S.mapName)); if (!S.quests.length) frag.push(el('p', 'dim', 'No active quests here. Quests you accept or finish in Tarkov show up by themselves.'));
     if (S.plan) { const p = plan(); frag.push(el('div', 'way', el('b', '', 'Best route'), el('div', '', tourBusy || !p ? 'Working it out...' : p.stops.length + (p.stops.length === 1 ? ' stop' : ' stops') + (p.end ? ', then out at ' + p.end.name : '') + '. About ' + meters(p.total) + '.'), p?.end?.note && el('div', 'warn', p.end.name + ': ' + p.end.note), el('div', 'duo', btn('Show stops', 'b s', () => open('route')), btn('Clear route', 'b s', () => setPlan([]))))); }
     else if (S.quests.some(q => openSteps(q).length)) frag.push(el('p', 'dim', 'Tick the quests for this raid: the map shows the best route past all of them, then out.'));
@@ -637,9 +640,9 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
   // ==================== what to bring ====================
   // For one map, which need not be the one shown: everything to pack, then the quests one by one. Steps you ticked off count no more
   const oneOf = l => l.length < 3 ? l.join(' or ') : l[0] + ' or ' + (l.length - 1) + ' others';
-  function drawBring() {
-    const B = D.bring, y = box('bring').scrollTop; if (!B || !S) return sec.bring.replaceChildren(el('p', 'dim', 'Loading...'));
-    const maps = el('div', 'maps2'), frag = [who(), el('p', 'dim', 'Which map are you going to?'), maps], pack = new Map(), cards = { true: [], false: [] };
+  function packList() {
+    const B = D.bring; if (!B) return [el('p', 'dim', 'Loading...')];
+    const maps = el('div', 'maps2'), frag = [el('p', 'dim', 'Which map are you going to?'), maps], pack = new Map(), cards = { true: [], false: [] };
     for (const m of S.maps) maps.append(btn(m.name + (m.count ? ' ' + m.count : ''), 'b s' + (m.id === B.map ? ' y' : ''), () => send('bringmap', { id: m.id }), m.count ? m.count + ' of your quests' : 'None of your quests'));
     for (const q of B.quests) {
       const steps = q.steps.filter(s => !ticked[tickKey(q, s)]), needs = steps.flatMap(s => s.needs); if (!steps.length || (!q.here && !needs.length)) continue;
@@ -649,6 +652,7 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
       for (const n of needs) if (n.kind !== 'quest') { let p = pack.get(n.key); if (!p) pack.set(n.key, p = { ...n, n: 0, have: 0, quests: new Set() }); p.n = n.kind === 'item' ? p.n + n.n : 1; p.have = Math.max(p.have, n.have); p.quests.add(q.name); }
     }
     const order = ['key', 'item', 'weapon', 'part', 'gear', 'exit'], list = [...pack.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.names[0].localeCompare(b.names[0])), n = cards.true.length;
+    if (B.map !== S.map && S.maps.find(m => m.id === B.map)?.has) frag.push(el('div', 'duo', btn('Show ' + B.name + ' on the map', 'b s', () => send('map', { id: B.map }), 'It also opens by itself when you load in')));
     frag.push(el('h3', '', 'Pack for ' + B.name)); if (!list.length) frag.push(el('p', 'dim', n ? 'Your quests here need nothing special.' : 'None of your quests is on this map.'));
     for (const p of list) {
       const ok = p.have >= p.n, nm = el('div', 'nm', (p.n > 1 ? p.n + ' × ' : '') + oneOf(p.names)); if (p.names.length > 2) nm.title = p.names.join('\n');
@@ -657,8 +661,7 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
     }
     if (list.some(p => p.icon)) frag.push(el('p', 'dim', B.stash ? 'What you have comes from your stash screenshots and what you ticked under Items.' : 'Take screenshots of your stash and this list shows what you already have.'));
     if (n) frag.push(el('h3', '', 'Your quests here (' + n + ')'), ...cards.true); if (cards.false.length) frag.push(el('h3', '', 'Can be done on any map (' + cards.false.length + ')'), ...cards.false);
-    if (B.map !== S.map && S.maps.find(m => m.id === B.map)?.has) frag.push(el('div', 'duo', btn('Open this map', 'b', () => send('map', { id: B.map }))));
-    sec.bring.replaceChildren(...frag); if (on('bring')) box('bring').scrollTop = y;
+    return frag;
   }
 
   // ==================== find ====================
@@ -834,22 +837,23 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
   setInterval(drawLegend, 400);
 
   // ==================== news from the overlay ====================
-  const draw = { bring: drawBring, items: drawItems, hideout: drawHideout, stash: drawStash, allquests: drawAllQuests, settings: drawSettings }; const shown = {};
+  const draw = { items: drawItems, hideout: drawHideout, stash: drawStash, allquests: drawAllQuests, settings: drawSettings }; const shown = {};
   const changed = (k, v) => { const j = JSON.stringify(v); if (shown[k] === j) return false; shown[k] = j; return true; };
   function apply({ kind, data: d }) {
     if (kind === 'popclosed') return dock(d, true); if (kind === 'donekey') return doneKey();
     if (kind === 'main') {
-      if (S && S.raid !== d.raid) passed.clear(); S = d; const sk = 'ovSince|' + S.profile, was = keep.get(sk, ''); if (was !== String(S.since)) { if (was) { for (const k in ticked) if (k.startsWith(S.profile + '|')) delete ticked[k]; saveTicks(); } keep.set(sk, String(S.since)); }
+      const turned = !S || S.raid !== d.raid; if (S && turned) passed.clear(); S = d; if (turned) turnQuests(!d.raid); const sk = 'ovSince|' + S.profile, was = keep.get(sk, ''); if (was !== String(S.since)) { if (was) { for (const k in ticked) if (k.startsWith(S.profile + '|')) delete ticked[k]; saveTicks(); } keep.set(sk, String(S.since)); }
       logo.replaceChildren(el('b', '', '3D'), S.current === S.played ? el('i') : '', { regular: 'PvP', pve: 'PvE', pvpseason: 'Seasonal' }[S.current] || S.profile); badge.textContent = S.quests.length; badge.hidden = !S.quests.length;
       if (changed('maps', [S.maps, S.map, S.played])) drawMaps(); if (S.you) place(S.you); else if (you) { you = null; clearWay(); $('rClear').click(); }
-      if (changed('quests', [S.quests, S.current, S.played])) drawQuests(); if (changed('marks', [S.current, S.quests.map(q => [q.id, q.steps.map(s => [s.text, [...s.spots].sort()])])])) drawMarks(); if (changed('who', [S.current, S.played]) ) for (const k of [tab, ...pops.keys()]) if (D[k] && (k === 'items' || k === 'bring' || WIDE.includes(k))) draw[k]();
+      if (changed('quests', [S.quests, S.current, S.played])) drawQuests(); if (changed('marks', [S.current, S.quests.map(q => [q.id, q.steps.map(s => [s.text, [...s.spots].sort()])])])) drawMarks(); if (changed('who', [S.current, S.played]) ) for (const k of [tab, ...pops.keys()]) if (D[k] && (k === 'items' || WIDE.includes(k))) draw[k]();
       if (changed('exits', S.exits.map(x => [x.name, x.raid]).sort())) drawExits(); planTour(); followPlan(); drawRoute(); const f = keep.get('ovFind', ''); if (f) { keep.set('ovFind', ''); find(f); }
     }
     else if (kind === 'extra') drawExtra(d); else if (kind === 'found') drawFound(d); else if (kind === 'search') drawSearch(d); else if (kind === 'price') { prices = d; drawItems(); }
     else if (kind.startsWith('icon-')) { for (const f of waiting.get(d) || []) f(); waiting.delete(d); }
+    else if (kind === 'bring') { D.bring = d; if (atPack()) drawQuests(); }
     else { D[kind] = d; if (on(kind) || kind === 'settings') draw[kind]?.(); }
   }
   window.__overlay = { apply, open, exitMarks: (x, z) => { const l = mk.filter(m => m.layer === 'exfil'); if (x === undefined) return l.filter(m => m.sub !== 'not yours').map(m => m.d.textContent.slice(1)); const n = l.filter(m => Math.hypot(m.v.x - x, m.v.z - z) < 60); return n.length ? n.filter(m => m.sub !== 'not yours').length : -1; }, tour: () => ({ tour, busy: tourBusy, bad: tourBad, passed: passed.size }), find, pop, dock, pops, lookIn, state: () => ({ names: [...document.querySelectorAll('#lbl>*')].filter(d => d.style.display !== 'none').length, rings: typeof placeGrp !== 'undefined' && placeGrp.visible, marks: marks.length, quests: S?.quests.length, you, me, tab, to, plan: S?.plan && S.plan.stops.map(s => s.name + ' ' + s.leg), floor: window.__floorIdx, room: FX.flat ? (FX.flat.b.name || 'building') + ' ' + FX.flat.i : '', route: $('rRes').hidden ? '' : $('rFastD').textContent + ' / ' + $('rSafeD').textContent, hint: wayInfo(), broken: [...document.querySelectorAll('.pic img')].filter(i => i.complete && !i.naturalWidth).length, pics: document.querySelectorAll('.pic img').length }) };
   host?.addEventListener('message', e => apply(e.data)); turn();
-  const start = () => { if (!window.__ready) return setTimeout(start, 100); send('ready'); open(keep.get('ovTab', 'quests')); for (const k of keep.get('ovPops', '').split(',')) if (k) pop(k); }; start();
+  const start = () => { if (!window.__ready) return setTimeout(start, 100); send('ready'); open(keep.get('ovTab', 'quests').replace('bring', 'quests')); for (const k of keep.get('ovPops', '').split(',')) if (k) pop(k); }; start();
 }
