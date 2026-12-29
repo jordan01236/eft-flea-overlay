@@ -94,7 +94,11 @@ namespace TarkovOverlay
                 _map3D.Deactivated += delegate { Save3DPlace(); };
                 _map3D.PanelMoved += delegate { StateStore.Save(_state); };
             }
-            if (!_map3D.IsVisible) _map3D.Show();
+            if (!_map3D.IsVisible)
+            {
+                if (_map3D.WindowState == WindowState.Maximized) _map3D.WindowState = WindowState.Normal; // See NeverMaximized
+                _map3D.Show();
+            }
             IntPtr hwnd = new WindowInteropHelper(_map3D).Handle;
             if (_map3D.WindowState == WindowState.Minimized) NativeMethods.ShowWindow(hwnd, NativeMethods.SW_SHOWNOACTIVATE);
             NativeMethods.SetWindowPos(hwnd, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0, NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_SHOWWINDOW);
@@ -355,7 +359,7 @@ namespace TarkovOverlay
             return new
             {
                 profile = Quests.ProfileLabel, since = Quests.Since, current = Quests.Current.StartsWith("pvpseason") ? "pvpseason" : Quests.Current, played = Quests.Played.StartsWith("pvpseason") ? "pvpseason" : Quests.Played,
-                map = _activeMap.NormalizedName, mapName = _activeMap.Name, raid = _inRaid, maps = maps, quests = quests, you = you, exits = ExitsState(here), exitsRead = HasRaidExtracts() ? _raidExtracts.Extracts.Count + " of " + _raidExtracts.Listed : "", plan = PlanState()
+                map = _activeMap.NormalizedName, mapName = _activeMap.Name, raid = _inRaid, maps = maps, quests = quests, you = you, exits = ExitsState(here), exitsRead = HasRaidExtracts() ? _raidExtracts.Extracts.Count + " of " + _raidExtracts.Listed : "", wayOut = HasRaidExtracts() ? _wayOutAsked : "", plan = PlanState()
             };
         }
 

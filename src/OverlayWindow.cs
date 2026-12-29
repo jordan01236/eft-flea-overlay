@@ -96,9 +96,9 @@ namespace TarkovOverlay
                 _screenshotWatcher.AutoDeleteAfterRead = enabled;
             };
 
-            _extractReader = new ExtractListReader(delegate(List<ExtractLine> lines)
+            _extractReader = new ExtractListReader(delegate(List<ExtractLine> lines, bool screenshot)
             {
-                return Dispatcher.Invoke(new Func<bool>(delegate { return _mapWindow.ApplyExtractList(lines); }));
+                return Dispatcher.Invoke(new Func<bool>(delegate { return _mapWindow.ApplyExtractList(lines, screenshot); }));
             });
             _screenshotWatcher.ReadPicture = _extractReader.ReadScreenshot;
             _screenshotWatcher.ReadMenuPicture = _mapWindow.ReadStashScreenshot;

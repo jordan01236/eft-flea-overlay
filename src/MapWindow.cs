@@ -117,6 +117,7 @@ namespace TarkovOverlay
         private bool _raidTasksOnly;                  // "This raid" is picked: Tasks has only this map and any map
         private string _taskFilterBefore;             // What the Tasks filter was before "This raid"
         private string _extractFilter = "pmc";        // "raid", "pmc", "scav", "all"
+        private string _wayOutAsked = ""; // Changes with every screenshot of the extract list
         private ExtractListMatch _raidExtracts;       // Read from the in-game list; null until then
         private TarkovMapData _raidExtractsMap;
         private string _taskFilter = "todo";          // "todo", "active", "all", "quest_item", "pinned"
@@ -616,11 +617,13 @@ namespace TarkovOverlay
         }
 
         // Lines read from the screen or a screenshot. Returns true once every extract in the list is known.
-        public bool ApplyExtractList(List<ExtractLine> lines)
+        public bool ApplyExtractList(List<ExtractLine> lines, bool screenshot)
         {
             if (_activeMap == null) return false;
             ExtractListMatch match = ExtractListReader.Match(lines, _activeMap);
             if (match == null) return false;
+            // Who takes a screenshot of the list wants to leave: the 3D map then shows the way when it shows no other
+            if (screenshot) _wayOutAsked = DateTime.Now.Ticks.ToString();
 
             bool complete = match.Extracts.Count == match.Listed;
             // A list that was partly covered or still fading in does not replace a better one
@@ -629,7 +632,7 @@ namespace TarkovOverlay
                 // But the red of a hostile extract may only be readable now
                 int known = _raidExtracts.Hostile.Count;
                 foreach (MapExtractPoint ex in match.Hostile) if (_raidExtracts.Extracts.Contains(ex)) _raidExtracts.Hostile.Add(ex);
-                if (_raidExtracts.Hostile.Count > known) RefreshMapAndLists();
+                if (screenshot || _raidExtracts.Hostile.Count > known) RefreshMapAndLists();
                 return complete;
             }
 
@@ -652,6 +655,7 @@ namespace TarkovOverlay
         {
             _raidExtracts = null;
             _raidExtractsMap = null;
+            _wayOutAsked = "";
             if (_extractFilter == "raid") SetExtractFilter("pmc");
         }
 

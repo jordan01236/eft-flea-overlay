@@ -27,10 +27,10 @@ namespace TarkovOverlay
         private const int WatchSeconds = 50; // Countdown is about 12 s; the list can appear before or after it
 
         private readonly HoverOcrScanner _scanner = new HoverOcrScanner();
-        private readonly Func<List<ExtractLine>, bool> _apply; // Gets the lines read; true once every listed extract is known
+        private readonly Func<List<ExtractLine>, bool, bool> _apply; // Gets the lines read, and whether they come from a screenshot; true once every listed extract is known
         private int _watchId;
 
-        public ExtractListReader(Func<List<ExtractLine>, bool> apply)
+        public ExtractListReader(Func<List<ExtractLine>, bool, bool> apply)
         {
             _apply = apply;
         }
@@ -72,7 +72,7 @@ namespace TarkovOverlay
                             lines = ReadLines(shot, screen.Height);
                         }
                         // The list fades in, so two more looks make sure that no row and no red label was still missing
-                        if (Volatile.Read(ref _watchId) == id && _apply(lines) && ++complete == 3) return;
+                        if (Volatile.Read(ref _watchId) == id && _apply(lines, false) && ++complete == 3) return;
                     }
                 }
                 catch { }
@@ -91,7 +91,7 @@ namespace TarkovOverlay
             {
                 lines = ReadLines(part, full.Height);
             }
-            _apply(lines);
+            _apply(lines, true);
         }
 
         private static Rectangle ListArea(int width, int height)

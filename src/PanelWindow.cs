@@ -52,6 +52,7 @@ namespace TarkovOverlay
             root.Children.Add(_web);
             Content = root;
             Map3DWindow.KeepSize(_web);
+            Map3DWindow.NeverMaximized(this, null);
             Closing += delegate { SavePlace(); };
             Deactivated += delegate { SavePlace(); };
             IsVisibleChanged += delegate { if (!IsVisible) SavePlace(); };

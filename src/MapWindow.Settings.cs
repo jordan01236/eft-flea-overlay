@@ -259,7 +259,7 @@ namespace TarkovOverlay
 
         private void DonePressed()
         {
-            if (Is3D && _map3D != null && _map3D.IsVisible) _map3D.Send("donekey", "");
+            if (Is3D && _map3D != null && _map3D.IsVisible) _map3D.Send("donekey", "", true); // Also when it is the same as the last time
         }
 
         private void AddChosenKeys(StackPanel rows)

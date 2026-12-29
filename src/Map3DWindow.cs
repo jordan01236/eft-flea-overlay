@@ -159,8 +159,32 @@ namespace TarkovOverlay
             Content = root;
             Closed += delegate { _web.Dispose(); };
             KeepSize(_web);
+            NeverMaximized(this, delegate { if (_main && !Full) ToggleFull(); });
             // The panels in their own window come and go with the map
-            IsVisibleChanged += delegate { foreach (PanelWindow p in _panels.Values) if (IsVisible) p.Show(); else p.Hide(); };
+            IsVisibleChanged += delegate
+            {
+                foreach (PanelWindow p in _panels.Values)
+                {
+                    if (!IsVisible) { p.Hide(); continue; }
+                    if (p.WindowState == WindowState.Maximized && !p.IsVisible) p.WindowState = WindowState.Normal;
+                    p.Show();
+                }
+            };
+        }
+
+        // Dragging a window to the top of the screen or Win+Up maximizes it. Windows cannot show such a window again without taking you out of
+        // the game, so it becomes a normal one at once, and the map fills the screen in its own way
+        internal static void NeverMaximized(Window w, Action instead)
+        {
+            w.StateChanged += delegate
+            {
+                if (w.WindowState == WindowState.Maximized) w.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Send, new Action(delegate
+                {
+                    if (w.WindowState != WindowState.Maximized) return;
+                    w.WindowState = WindowState.Normal;
+                    if (instead != null) instead();
+                }));
+            };
         }
 
         // The browser only takes over its size when that changes while it can be seen; without this it stays 0 x 0 after the start

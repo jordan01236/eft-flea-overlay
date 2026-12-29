@@ -147,9 +147,38 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
   for (const id of ['bWalk', 'bFly', 'bThru', 'bTop', 'bTilt', 'bReset']) if ($(id)) views.append($(id));
   for (const b of [...$('tools').children]) if (/float/i.test(b.textContent)) floors.append(b);
   pills.append(help, floors, views); document.body.append(pills);
+  // Walk and Fly take the mouse, like a game: moving it looks around, Esc gives it back, a click on the map takes it again
+  let stick = keep.get('ovStick', '1') === '1', freedAt = 0; const held = () => document.pointerLockElement === canvas, quiz = () => document.body.classList.contains('drilling');
+  const stickBtn = btn('Lock mouse', '', () => { stick = !stick; keep.set('ovStick', stick ? '1' : '0'); stickBtn.classList.toggle('on', stick); canvas.focus(); if (stick) hold(); helpText(); }, 'Moving the mouse looks around without holding a button. Esc gives the mouse back');
+  stickBtn.id = 'bStick'; stickBtn.classList.toggle('on', stick); stickBtn.hidden = true; $('bThru').after(stickBtn);
+  // On foot you come closer to walls than the 0.3 m from which he draws, which cut holes in them
+  let nearest = .08; const nearUsual = camera.near;
+  function helpText() {
+    const n = walking ? nearest : nearUsual; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); }
+    stickBtn.hidden = !walking || quiz(); let t = $('help').textContent;
+    if (walking && stick) t = held() ? t.replace('drag to look', 'mouse to look').replace('Esc back', 'Esc frees the mouse') : t.replace('drag to look', 'click the map to look around').replace('Esc back', 'Esc leaves'); $('help2').textContent = t;
+  }
+  // The browser refuses for about a second after Esc, so it is tried once more
+  async function hold(again) {
+    if (!walking || !stick || held() || quiz() || document.hidden) return;
+    try { await canvas.requestPointerLock(); } catch (e) { if (!again) setTimeout(() => hold(true), 1300); }
+  }
+  const letGo = () => { if (held() && !quiz()) document.exitPointerLock(); };
+  $('bWalk').addEventListener('click', () => hold()); const leaveWalk = exitWalk; exitWalk = () => { leaveWalk(); letGo(); };
+  document.addEventListener('pointerlockchange', () => { if (!held()) { freedAt = performance.now(); drag = null; } if (!quiz()) helpText(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
+  addEventListener('mousemove', e => {
+    if (!walking || quiz() || !held() || Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return;
+    yaw -= e.movementX * .0021; pitch = Math.max(-1.4, Math.min(1.4, pitch - e.movementY * .0021));
+  }, true);
+  // While it is taken the pointer stays where it was, so a click there must not press anything
+  for (const k of ['pointerdown', 'pointerup', 'click', 'auxclick']) addEventListener(k, e => { if (walking && held() && !quiz() && e.isTrusted) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  canvas.addEventListener('click', () => hold());
+  // The Esc that gives the mouse back does not also leave Walk
+  addEventListener('keydown', e => { if (e.code !== 'Escape' || !walking || quiz() || !(held() || performance.now() - freedAt < 300)) return; e.stopImmediatePropagation(); letGo(); }, true);
   let shownFloors = null; const floorsShown = () => { const on = [...floors.querySelectorAll('button')].some(b => !b.hidden); if (on === shownFloors) return; shownFloors = on; floors.hidden = !on; floors.style.display = on ? '' : 'none'; document.body.classList.toggle('ovFloors', on); };
   floorsShown(); new MutationObserver(floorsShown).observe(floors, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
-  new MutationObserver(() => { const w = !$('bFly').hidden; help.style.display = w ? '' : 'none'; document.body.classList.toggle('ovHelp', w); $('help2').textContent = $('help').textContent; }).observe($('help'), { childList: true }); help.style.display = 'none'; help.hidden = false;
+  new MutationObserver(() => { const w = !$('bFly').hidden; help.style.display = w ? '' : 'none'; document.body.classList.toggle('ovHelp', w); helpText(); }).observe($('help'), { childList: true }); help.style.display = 'none'; help.hidden = false;
 
   // ---------- layers ----------
   const sw = (name, get, set, tip) => { const r = el('div', 'sw', el('span', '', name), el('u')); r.title = tip || ''; r.show = () => r.classList.toggle('on', !!get()); r.onclick = () => { set(!get()); r.show(); }; r.show(); return r; };
@@ -235,7 +264,7 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
   // The kinds worth a detour, with what each is worth when it is there
   const GOOD = new Map([['c_safe', 6], ['c_gunsafe', 6], ['c_weapon', 3], ['c_gunrack', 3], ['c_supply', 3], ['c_pc', 2.5], ['c_med', 2], ['c_barrel', 2], ['c_ground', 2], ['c_medbag', 1.5], ['c_ammo', 1.5]]);
   // The kinds you pick stay picked: his own choice starts over with every map
-  let lootPicks = {}; try { lootPicks = JSON.parse(keep.get('ovLoot', '{}')) || {}; } catch (e) { }
+  let pickT = 0, lootPicks = {}; try { lootPicks = JSON.parse(keep.get('ovLoot', '{}')) || {}; } catch (e) { }
   const kindButtons = new Map(), pickKinds = want => { for (const [k, b] of kindButtons) if (LOOT_ON.has(k) !== want(k)) b.click(); showPicks(); };
   const goodBtn = btn('Good loot only', 'b s', () => pickKinds(k => GOOD.has(k)), 'Safes, weapon boxes, gun racks, PCs, medical, ammo, supply crates and stashes'), boxBtn = btn('All containers', 'b s', () => pickKinds(k => k[0] === 'c'));
   function showPicks() { const is = want => kindButtons.size > 0 && [...kindButtons.keys()].every(k => LOOT_ON.has(k) === want(k)); goodBtn.classList.toggle('y', is(k => GOOD.has(k))); boxBtn.classList.toggle('y', is(k => k[0] === 'c')); window.__wake?.(6); }
@@ -269,12 +298,22 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
   // to = what the line leads to: {kind, name, q (quest id), t (step text), d}
   let to = null; const go = el('div'); go.id = 'ovGo'; go.hidden = true; document.body.append(go);
   const wayInfo = () => { const t = $('rHint').textContent; const i = t.indexOf('. Routes stay'); return i > 0 ? t.slice(0, i + 1) : t; };
-  function leadTo(target, p) { to = target; oneLine(); setMode('spot'); window.__goalName = target.name; window.__keyGoal?.(null); setGoal(p[0], p[2], p[1]); markTo(); drawGo(); if (!me && !target.stop) say('The way appears after a raid screenshot, or when you click the middle mouse button where you are.'); }
-  function clearWay() { to = null; stopPick(); $('rRes').hidden = true; window.__rid = (window.__rid | 0) + 1; wipeRoute(); routeGrp.clear(); routes = {}; goal = null; layerOn.goal = false; exSel.value = ''; window.__keyGoal?.(null); markTo(); drawGo(); window.__wake?.(6); }
+  function leadTo(target, p) { to = target; oneLine(); setMode('spot'); window.__goalName = target.name; window.__keyGoal?.(null); setGoal(p[0], p[2], p[1]); markTo(); drawGo(); if (S && !S.plan) planTour(); if (!me && !target.stop) say('The way appears after a raid screenshot, or when you click the middle mouse button where you are.'); }
+  function clearWay() { to = null; stopPick(); $('rRes').hidden = true; window.__rid = (window.__rid | 0) + 1; wipeRoute(); routeGrp.clear(); routes = {}; goal = null; layerOn.goal = false; exSel.value = ''; window.__keyGoal?.(null); markTo(); drawGo(); if (S && !S.plan && tour) planTour(); window.__wake?.(6); }
   function markTo() { for (const m of marks) m.d.classList.toggle('to', !!to?.q && m.sub === to.q && (!to.t || m.step === to.t) && (!to.p || same(m.p, to.p))); layerOn.goal = !!goal && !to?.q && mode === 'spot'; }
   function stepOf(q, t) { const Q = S.quests.find(x => x.id === q); return Q && [Q, Q.steps.find(s => s.text === t)]; }
   function toQuest(q, s, p) { if (s?.spots.length) leadTo({ kind: 'Quest', name: q.name, q: q.id, t: s.text, p, stop: !!p }, p || near(s.spots)); }
   function toExit(x, stop) { leadTo({ kind: 'Exit', name: x.name, exit: x.name, stop }, [x.p[0], x.p[1], x.p[2]]); }
+  // After a screenshot of the extract list: the way to the closest exit that is sure to work, unless a line already leads to a quest or an exit
+  // you chose. A closer one that may need something is offered
+  let outFor = '', outAuto = '';
+  function wayOut() {
+    if (!S.wayOut || S.wayOut === outFor || !me) return; outFor = S.wayOut; if (S.plan || to?.q) return;
+    const now = to?.exit && S.exits.find(x => x.name === to.exit); if (now && !now.hostile && to.exit !== outAuto) return;
+    const x = S.exits.find(e => e.best); if (!x || x.hostile) return say('Every extract on your list is hostile or unknown.'); if (to?.exit !== x.name) toExit(x); outAuto = x.name;
+    const closer = S.exits.filter(e => e.raid && !e.hostile && e !== x && e.note && e.d >= 0 && e.d < x.d), near = closer.find(e => e.note.startsWith('Not on the wiki')) || closer[0];
+    if (near) say('Way out: ' + x.name + '. ' + near.name + ' is closer, but: ' + near.note + '.', 'Go there', () => { outAuto = ''; toExit(near); }); else say('Way out: ' + x.name);
+  }
   function done() {
     const t = to; if (!t?.q) return clearWay();
     ticked[tickKey({ id: t.q }, { text: t.t })] = 1; saveTicks();
@@ -394,10 +433,12 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
   }
   async function addLoot(made) {
     const LT = window.__LT; if (!made) return; if (!detours || !LT || !N3 || !grid) { made.loot = []; made.extra = 0; return; }
+    // On the way out the other kinds you picked under Layers count as well, and smaller finds are enough. The best still come first
+    const leaving = !made.stops.length, worth = k => GOOD.get(k) || (leaving && k[0] === 'c' && LOOT_ON.has(k) ? .6 : 0), least = leaving ? .15 : 1;
     const on = new Map(), near = new Map(), cell = (x, z) => Math.floor(x / OFF) + ',' + Math.floor(z / OFF);
     [...made.stops, ...(made.end ? [made.end] : [])].forEach((s, leg) => s.nodes?.forEach((k, i) => { if (on.has(k)) return; on.set(k, { leg, i }); const v = nodeAt(k), c = cell(v.x, v.z); if (!near.has(c)) near.set(c, []); near.get(c).push(v); }));
     const spots = []; for (const l of LT.pts) {
-      const ch = (l.ch ?? 50) / 100, v = (GOOD.get(l.c) || 0) * ch; if (!v || ch < .1 || passed.has(lootId(l))) continue; let ok = false;
+      const ch = (l.ch ?? 50) / 100, v = worth(l.c) * ch; if (!v || ch < .1 || passed.has(lootId(l))) continue; let ok = false;
       for (let a = -1; a < 2 && !ok; a++) for (let b = -1; b < 2 && !ok; b++) ok = !!near.get(cell(l.p[0] + a * OFF, l.p[2] + b * OFF))?.some(q => Math.abs(q.y - l.p[1]) < 5 && Math.hypot(q.x - l.p[0], q.z - l.p[2]) < OFF);
       if (!ok) continue; const k = joined(l.p), q = k >= 0 && nodeAt(k); if (q && Math.hypot(q.x - l.p[0], q.z - l.p[2]) < 3 && Math.abs(q.y - l.p[1]) < 2.2) spots.push({ l, k, v });
     }
@@ -406,9 +447,9 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
     // Best value for the detour first; what lies together counts as one
     const room = Math.max(100, made.total * .2), list = []; let extra = 0;
     while (left.length && list.length < 10) {
-      let best = null; for (const s of left) { const g = left.filter(o => Math.abs(o.l.p[1] - s.l.p[1]) < 1.5 && Math.hypot(o.l.p[0] - s.l.p[0], o.l.p[2] - s.l.p[2]) < 4), v = g.reduce((n, o) => n + o.v, 0), score = v / (2 * s.len + 10); if (v >= 1 && extra + 2 * s.len <= room && (!best || score > best.score)) best = { s, g, score }; }
+      let best = null; for (const s of left) { const g = left.filter(o => Math.abs(o.l.p[1] - s.l.p[1]) < 1.5 && Math.hypot(o.l.p[0] - s.l.p[0], o.l.p[2] - s.l.p[2]) < 4), v = g.reduce((n, o) => n + o.v, 0), score = v / (2 * s.len + 10); if (v >= least && extra + 2 * s.len <= room && (!best || score > best.score)) best = { s, g, score }; }
       if (!best) break; const { s, g } = best, kinds = new Map(); for (const o of g) kinds.set(o.l.c, (kinds.get(o.l.c) || 0) + 1); extra += 2 * s.len; left = left.filter(o => !g.includes(o));
-      const by = [...kinds].sort((a, b) => GOOD.get(b[0]) - GOOD.get(a[0])); list.push({ leg: s.leg, i: s.i, p: s.l.p, path: s.path, extra: 2 * s.len, n: g.length, pic: by[0][0], kinds: by.map(b => b[0]), ids: g.map(o => lootId(o.l)), text: by.map(([k, n]) => (n > 1 ? n + ' × ' : '') + LTK[k][0]).join(', ') });
+      const by = [...kinds].sort((a, b) => worth(b[0]) - worth(a[0])); list.push({ leg: s.leg, i: s.i, p: s.l.p, path: s.path, extra: 2 * s.len, n: g.length, pic: by[0][0], kinds: by.map(b => b[0]), ids: g.map(o => lootId(o.l)), text: by.map(([k, n]) => (n > 1 ? n + ' × ' : '') + LTK[k][0]).join(', ') });
     }
     made.loot = list.sort((a, b) => a.leg - b.leg || a.i - b.i); made.extra = extra;
   }
@@ -418,9 +459,11 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
   const flatWay = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
   async function planTour() {
     const steps = planSteps(), here = me && [me.x, me.y ?? heightAt(me.x, me.z), me.z], leave = S.plan?.end?.q;
-    if (!steps.length) { if (tour || tourBusy) { tour = null; tourBusy = false; tourKey = ''; drawTour(); } tourExit = ''; if (S?.plan) next(); return; }
+    // Without a route past quests, the way to an exit is worked out here too, which finds the loot beside it
+    const only = !S?.plan && here && to?.exit ? S.exits.find(x => x.name === to.exit) : null;
+    if (!steps.length && !only) { if (tour || tourBusy) { tour = null; tourBusy = false; tourKey = ''; drawTour(); } tourExit = ''; if (S?.plan) next(); return; }
     const all = steps.map(s => ({ ...s, name: stepOf(s.q, s.t)[0].name, spots: stepOf(s.q, s.t)[1].spots })), endStep = leave && all.find(s => s.q === leave && s.t === S.plan.end.t), stops = all.filter(s => s !== endStep);
-    const chosen = S.exits.find(x => x.name === tourExit && !x.hostile), exits = endStep ? endStep.spots.map(p => ({ name: endStep.name, note: '', p, q: endStep.q, t: endStep.t })) : chosen ? [chosen] : S.exits.filter(x => x.open);
+    const chosen = S.exits.find(x => x.name === tourExit && !x.hostile), exits = only ? [only] : endStep ? endStep.spots.map(p => ({ name: endStep.name, note: '', p, q: endStep.q, t: endStep.t })) : chosen ? [chosen] : S.exits.filter(x => x.open);
     // The places of a step come closest first, which changes while you walk: sorted, they give the same key
     const key = JSON.stringify([here && here.map(Math.round), stops.map(s => [s.q, s.t, s.spots.map(String).sort()]).sort(), exits.map(x => [x.name, x.p]).sort()]); if (key === tourKey) return; tourKey = key; tourBusy = true; drawPlan();
     const stale = () => tourKey !== key; let made = null;
@@ -460,7 +503,7 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
   // A line, with the parts above the floor you look at laid just under its ceiling, as he does it
   function oneLine() {
     // One way at a time: his fastest or his safer line. On a route of several stops the overlay draws the fastest way to the next stop itself
-    const own = !!tour && !!to?.stop && !!(tour.stops[0] || tour.end)?.path; $('rFast').classList.toggle('on', !safeWay && !own); $('rSafe').classList.toggle('on', safeWay); showR(); window.__wake?.(5);
+    const own = !!tour && !!(to?.stop || to?.exit) && !!(tour.stops[0] || tour.end)?.path; $('rFast').classList.toggle('on', !safeWay && !own); $('rSafe').classList.toggle('on', safeWay); showR(); window.__wake?.(5);
   }
   function layLine(pts, color, wide = 1, lift = .42) {
     const cut = window.__floorCut; let run = [], up = false; const end = () => { if (run.length > 1) tourGrp.add(up ? ribbon(run.map(v => new THREE.Vector3(v.x, cut - .6, v.z)), new THREE.Color(color).lerp(new THREE.Color(0xffffff), .3), wide * .85, 0) : ribbon(run, color, wide, lift)); };
@@ -524,6 +567,8 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
   let goT = 0; const later = () => { clearTimeout(goT); goT = setTimeout(() => { if (to && !goal && exSel.value === '') { to = null; markTo(); } drawGo(); if (S) planTour(); }, 60); };
   new MutationObserver(later).observe($('rHint'), { childList: true, characterData: true, subtree: true }); new MutationObserver(later).observe($('rRes'), { attributes: true, childList: true, subtree: true, characterData: true });
   let openEx = new Set();
+  const lootSw = () => sw('Loot along the route', () => detours, v => { detours = v; keep.set('ovDetour', v ? '1' : '0'); if (v) passed.clear(); newLoot(); }, 'Good loot at most ' + OFF + ' m off your route, so up to ' + OFF * 2 + ' m extra each. On the way to an exit also the other kinds you picked under Layers');
+  const lootRows = leg => { const out = []; for (const x of routeLoot()) if (x.leg === leg) { const pic = el('i'); pic.innerHTML = lootSvg(x.pic); const e = el('div', 'onway', pic, el('span', '', x.text), el('b', 'gold', x.extra > 3 ? '+' + meters(x.extra) : 'on the way'), btn('✕', 'x', ev => { ev?.stopPropagation(); for (const id of x.ids) passed.add(id); newLoot(); }, 'Leave this out')); e.onclick = () => flyTo(x.p); out.push(e); } return out; };
   function exitRow(x) {
     const r = el('div', 'exit' + (to?.exit === x.name || plan()?.end?.name === x.name ? ' on' : ''), el('div', 'f', x.name, x.raid && el('span', 'tag g', 'this raid'), x.hostile && el('span', 'tag r', 'hostile'), x.note && el('small', '', x.note)), x.d >= 0 && el('b', '', meters(x.d)));
     r.onclick = () => { if (!S.plan) return toExit(x); if (S.plan.end?.q) return say('A quest on your route already decides where you leave.'); if (x.hostile) return say(x.name + ' is hostile to you.'); tourExit = tourExit === x.name ? '' : x.name; planTour(); say(tourExit ? 'Your route ends at ' + x.name + '. Click it again for the best exit.' : 'Your route ends at the best exit again.'); }; return r;
@@ -537,12 +582,12 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
     if (to) {
       frag.push(el('h3', '', 'To ' + to.name)); const shown = !$('rRes').hidden;
       if (shown) for (const [on, id, text] of [[false, 'rFast', 'Fastest '], [true, 'rSafe', 'Safer, along the edge ']]) { const r = el('div', 'line' + (on === safeWay ? ' on' : ''), el('span', '', text + $(id + 'D').textContent), el('span', '', on === safeWay ? 'shown' : '')); r.onclick = () => { safeWay = on; keep.set('ovSafe', on ? '1' : '0'); drawTour(); drawGo(); }; frag.push(r); }
-      const t = wayInfo(); if (t && !(shown && t.startsWith('To '))) frag.push(el('p', 'dim', t)); if (!S.plan) frag.push(el('div', 'duo', btn('Clear route', 'b', clearWay)));
+      const t = wayInfo(); if (t && !(shown && t.startsWith('To '))) frag.push(el('p', 'dim', t)); if (!S.plan && to.exit && tour) { const l = lootRows(0); frag.push(lootSw(), ...l); if (l.length) frag.push(el('p', 'dim', 'Up to ' + meters(routeLoot().reduce((n, x) => n + x.extra, 0)) + ' extra for this loot.')); }
+      if (!S.plan) frag.push(el('div', 'duo', btn('Clear route', 'b', clearWay)));
     }
     if (S.plan) {
       const p = plan(), n = new Set(planSteps().map(s => s.q)).size; frag.push(el('h3', '', 'Best route: ' + n + (n === 1 ? ' quest' : ' quests'))); if (tourBusy) frag.push(el('p', 'dim', 'Working out the best route...'));
-      frag.push(sw('Loot along the route', () => detours, v => { detours = v; keep.set('ovDetour', v ? '1' : '0'); if (v) passed.clear(); newLoot(); }, 'Good loot at most ' + OFF + ' m off your route, so up to ' + OFF * 2 + ' m extra each'));
-      const onWay = leg => { for (const x of routeLoot()) if (x.leg === leg) { const pic = el('i'); pic.innerHTML = lootSvg(x.pic); const e = el('div', 'onway', pic, el('span', '', x.text), el('b', 'gold', x.extra > 3 ? '+' + meters(x.extra) : 'on the way'), btn('✕', 'x', ev => { ev?.stopPropagation(); for (const id of x.ids) passed.add(id); newLoot(); }, 'Leave this out')); e.onclick = () => flyTo(x.p); frag.push(e); } };
+      frag.push(lootSw()); const onWay = leg => frag.push(...lootRows(leg));
       if (p) {
         p.stops.forEach((s, i) => { onWay(i); const c = el('div', 'q open', el('div', 'h', el('span', 'no' + (i ? ' st' : ' red'), i + 1), el('div', 'row', el('div', 'f', el('div', 'nm', s.name), el('div', 'dim', s.t)), s.leg >= 0 && el('b', 'gold', meters(s.leg)))));
           c.querySelector('.row').style.flex = 1; if (s.p) c.onclick = () => flyTo(s.p); if (!i) { const d = el('div', 'duo', btn('Done', 'b s', done), btn('Skip', 'b s', () => next(s.q, s.t))); d.onclick = e => e.stopPropagation(); c.append(d); } frag.push(c); });
@@ -815,15 +860,15 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
     const list = [...$('sLoot').querySelectorAll('button .key:not(.pc)')]; if (!list.length) return; const names = Object.keys(LTK).filter(k => LOOT_PIC[k]).sort((a, b) => LTK[b][0].length - LTK[a][0].length);
     for (const s of list) { const k = names.find(k => s.parentNode.textContent.startsWith(LTK[k][0] + ' ')); s.classList.add('pc'); if (!k) continue; s.style.background = 'none'; s.innerHTML = lootSvg(k); const b = s.parentNode; kindButtons.set(k, b);
       if (k in lootPicks && !!lootPicks[k] !== LOOT_ON.has(k)) b.click();
-      b.addEventListener('click', () => { lootPicks[k] = LOOT_ON.has(k) ? 1 : 0; keep.set('ovLoot', JSON.stringify(lootPicks)); showPicks(); });
+      b.addEventListener('click', () => { lootPicks[k] = LOOT_ON.has(k) ? 1 : 0; keep.set('ovLoot', JSON.stringify(lootPicks)); showPicks(); if (tour && !tour.stops.length) { clearTimeout(pickT); pickT = setTimeout(newLoot, 300); } });
     }
     showPicks();
   }
   function drawLegend() {
     if (document.hidden || !S) return; seenFrom = legend.offsetLeft - 14; const rows = [], add = (color, text, sign = '', cls = '', pic = '') => rows.push([color, text, sign, cls, pic]), seen = (layer, sub) => layerOn[layer] && mk.some(m => m.layer === layer && m.shown && (sub === undefined || m.sub === sub));
     if (me) add('#e8230f', 'You', '', 'rd');
-    const first = safeWay ? '#38d39f' : '#ffe94d', way = safeWay ? 'Safer way to the next stop' : 'Way to the next stop';
-    if (tour) { if (to?.stop && me) add(first, way, tour.stops.length ? '1' : '', 'ln'); if (tour.stops.length) add('#ffb300', me ? 'Way after that' : 'Your route', me ? '2' : '1', 'ln'); }
+    const first = safeWay ? '#38d39f' : '#ffe94d', way = tour && !tour.stops.length ? (safeWay ? 'Safer way out' : 'Way out') : safeWay ? 'Safer way to the next stop' : 'Way to the next stop';
+    if (tour) { if ((to?.stop || to?.exit) && me) add(first, way, tour.stops.length ? '1' : '', 'ln'); if (tour.stops.length) add('#ffb300', me ? 'Way after that' : 'Your route', me ? '2' : '1', 'ln'); }
     else if (to && me && !$('rRes').hidden) add(safeWay ? '#38d39f' : '#ff3b30', safeWay ? 'Safer way' : 'Fastest way', '', 'ln');
     if (layerOn.ovq && marks.some(m => m.shown && !m.d.classList.contains('stop'))) add('#ffd43b', 'Quest place', '1');
     const outs = layerOn.exfil ? Object.keys(EXK).filter(k => EX_ON.has(k) && seen('exfil', k)).map(k => [EXK[k][1], k === 'transit' ? 'Transit' : EXK[k][0], EXK[k][2]]) : []; if (outs.length) rows.push(['', outs, '', 'outs', '']);
@@ -846,14 +891,14 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
       logo.replaceChildren(el('b', '', '3D'), S.current === S.played ? el('i') : '', { regular: 'PvP', pve: 'PvE', pvpseason: 'Seasonal' }[S.current] || S.profile); badge.textContent = S.quests.length; badge.hidden = !S.quests.length;
       if (changed('maps', [S.maps, S.map, S.played])) drawMaps(); if (S.you) place(S.you); else if (you) { you = null; clearWay(); $('rClear').click(); }
       if (changed('quests', [S.quests, S.current, S.played])) drawQuests(); if (changed('marks', [S.current, S.quests.map(q => [q.id, q.steps.map(s => [s.text, [...s.spots].sort()])])])) drawMarks(); if (changed('who', [S.current, S.played]) ) for (const k of [tab, ...pops.keys()]) if (D[k] && (k === 'items' || WIDE.includes(k))) draw[k]();
-      if (changed('exits', S.exits.map(x => [x.name, x.raid]).sort())) drawExits(); planTour(); followPlan(); drawRoute(); const f = keep.get('ovFind', ''); if (f) { keep.set('ovFind', ''); find(f); }
+      if (changed('exits', S.exits.map(x => [x.name, x.raid]).sort())) drawExits(); planTour(); followPlan(); wayOut(); drawRoute(); const f = keep.get('ovFind', ''); if (f) { keep.set('ovFind', ''); find(f); }
     }
     else if (kind === 'extra') drawExtra(d); else if (kind === 'found') drawFound(d); else if (kind === 'search') drawSearch(d); else if (kind === 'price') { prices = d; drawItems(); }
     else if (kind.startsWith('icon-')) { for (const f of waiting.get(d) || []) f(); waiting.delete(d); }
     else if (kind === 'bring') { D.bring = d; if (atPack()) drawQuests(); }
     else { D[kind] = d; if (on(kind) || kind === 'settings') draw[kind]?.(); }
   }
-  window.__overlay = { apply, open, exitMarks: (x, z) => { const l = mk.filter(m => m.layer === 'exfil'); if (x === undefined) return l.filter(m => m.sub !== 'not yours').map(m => m.d.textContent.slice(1)); const n = l.filter(m => Math.hypot(m.v.x - x, m.v.z - z) < 60); return n.length ? n.filter(m => m.sub !== 'not yours').length : -1; }, tour: () => ({ tour, busy: tourBusy, bad: tourBad, passed: passed.size }), find, pop, dock, pops, lookIn, state: () => ({ names: [...document.querySelectorAll('#lbl>*')].filter(d => d.style.display !== 'none').length, rings: typeof placeGrp !== 'undefined' && placeGrp.visible, marks: marks.length, quests: S?.quests.length, you, me, tab, to, plan: S?.plan && S.plan.stops.map(s => s.name + ' ' + s.leg), floor: window.__floorIdx, room: FX.flat ? (FX.flat.b.name || 'building') + ' ' + FX.flat.i : '', route: $('rRes').hidden ? '' : $('rFastD').textContent + ' / ' + $('rSafeD').textContent, hint: wayInfo(), broken: [...document.querySelectorAll('.pic img')].filter(i => i.complete && !i.naturalWidth).length, pics: document.querySelectorAll('.pic img').length }) };
+  window.__overlay = { look: n => { if (n) { nearest = n; helpText(); } return [yaw, pitch]; }, apply, open, exitMarks: (x, z) => { const l = mk.filter(m => m.layer === 'exfil'); if (x === undefined) return l.filter(m => m.sub !== 'not yours').map(m => m.d.textContent.slice(1)); const n = l.filter(m => Math.hypot(m.v.x - x, m.v.z - z) < 60); return n.length ? n.filter(m => m.sub !== 'not yours').length : -1; }, tour: () => ({ tour, busy: tourBusy, bad: tourBad, passed: passed.size }), find, pop, dock, pops, lookIn, state: () => ({ names: [...document.querySelectorAll('#lbl>*')].filter(d => d.style.display !== 'none').length, rings: typeof placeGrp !== 'undefined' && placeGrp.visible, marks: marks.length, quests: S?.quests.length, you, me, tab, to, plan: S?.plan && S.plan.stops.map(s => s.name + ' ' + s.leg), floor: window.__floorIdx, room: FX.flat ? (FX.flat.b.name || 'building') + ' ' + FX.flat.i : '', route: $('rRes').hidden ? '' : $('rFastD').textContent + ' / ' + $('rSafeD').textContent, hint: wayInfo(), broken: [...document.querySelectorAll('.pic img')].filter(i => i.complete && !i.naturalWidth).length, pics: document.querySelectorAll('.pic img').length }) };
   host?.addEventListener('message', e => apply(e.data)); turn();
   const start = () => { if (!window.__ready) return setTimeout(start, 100); send('ready'); open(keep.get('ovTab', 'quests').replace('bring', 'quests')); for (const k of keep.get('ovPops', '').split(',')) if (k) pop(k); }; start();
 }

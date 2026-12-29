@@ -103,7 +103,11 @@ Drag the right edge of a panel to make it wider; double-click the edge for the n
 
 A raid screenshot puts you on the map with the direction you face. Without one, click the middle mouse button on the map where you are: distances and routes start there, without a direction, until the next screenshot. To mark a place indoors, open that floor first. Holding the button and moving still zooms the 3D map. `Remove my marker` in the Route panel takes the mark away. The flat map has the same click.
 
-**Loot along the route.** While you have a route, good loot at most 25 m off it on foot is added as a short side line with its picture, up to 10 places and about a fifth of the route's length. Low odds (from before Tarkov 1.0) are left out, and so is loot behind a locked door on the list. `✕` beside a place in the Route panel leaves it out, and places you passed do not come back until the next raid. The switch `Loot along the route` turns it off. It does not go beside the `Safer` way to the next stop.
+**Way out.** Take a screenshot with the extract list open, and when no other line is shown the 3D map leads you to the closest extract on your list that needs nothing and is not hostile. If a closer one may need something, the message on the map offers it.
+
+**Walk and Fly.** Both take the mouse, like a game: move it to look around, press Esc to get it back, click the map to take it again. A second Esc leaves Walk. With `Lock mouse` off you hold the left button to look around instead.
+
+**Loot along the route.** While you have a route past quests or a way to an extract, good loot at most 25 m off it on foot is added as a short side line with its picture, up to 10 places and about a fifth of the route's length. Low odds (from before Tarkov 1.0) are left out, and so is loot behind a locked door on the list. `✕` beside a place in the Route panel leaves it out, and places you passed do not come back until the next raid. The switch `Loot along the route` turns it off. On the way to an extract, smaller finds and the other kinds you picked under `Layers` count too. It does not go beside the `Safer` way to the next stop.
 
 The `Legend` at the bottom left of the 3D map explains the marks and lines that are in view at that moment. Click it to fold it away.
 
