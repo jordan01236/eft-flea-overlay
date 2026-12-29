@@ -88,9 +88,9 @@ Ways go around water, buildings, fences and minefields, as drawn on tarkov.dev's
 With [The 3D map files](https://tarkovmapss.com/eft/) in a folder named `3d-maps` beside the exe, the 3D map is the main window. It works without internet. The buttons on the left open its panels:
 
 - `Maps`: every map with the number of active quests you have there. The map follows Tarkov when a raid loads.
-- `Quests`: your active quests for the map, numbered as on the map. `Show` flies to a step and opens the building on the right floor when it is indoors (`Close the building` or `Outside` puts the roof back), `Route` draws the way there, the box hides a step you have done. `Pick quests` plans a raid, `All quests` lists and corrects every quest. Quests are read from Tarkov's logs. When you reset your profile in Tarkov, the quests, items, stash and hideout of that character start over by themselves.
+- `Quests`: your active quests for the map, numbered as on the map. `Show` flies to a step and opens the building on the right floor when it is indoors (`Close the building` or `Outside` puts the roof back), `Route` draws the way to that one place, the box hides a step you have done. Tick `Do this one this raid` on one or more quests and the map shows the best route past all of their places and then out (see below). `All quests` lists and corrects every quest. Quests are read from Tarkov's logs. When you reset your profile in Tarkov, the quests, items, stash and hideout of that character start over by themselves.
 - `Items`: everything your quests and hideout still need, with `Needed now` first. Click a name to see what it is for. What is in your stash screenshots is counted by itself. The search also shows prices.
-- `Route`: the way to the nearest quest, the way out, one route past all quests, and the exits by distance on foot.
+- `Route`: the stops of your route in order, the way to the nearest quest, the way out, and the exits by distance on foot. While you have a route, click an exit to end it there.
 - `Find`: every place an item can be with its odds, the best maps for it, and the way to a key room.
 - `Stash` and `Hideout`: what your stash screenshots contain, and what each station needs next.
 - `Layers`: names, mines, UN soldiers, spawns, bosses, exits, loot kinds and how the map looks. Names are off at first.
@@ -98,7 +98,9 @@ With [The 3D map files](https://tarkovmapss.com/eft/) in a folder named `3d-maps
 
 Drag the right edge of a panel to make it wider; double-click the edge for the normal size. The button beside `✕` opens the panel in its own window, which you can move, resize and put on another screen. It remembers its place and hides together with the map. `Put back` or its `✕` returns it.
 
-A raid screenshot puts you on the map with the direction you face. The marks on steps are the overlay's own and are not sent to Tarkov.
+**Best route.** The order of the stops is worked out from your last raid screenshot past every step with a place on the map, and it picks the exit that suits it. Before the raid it starts at the best first stop. It uses the walking data, with floors and stairs, on all ten maps. White numbers are the stops; red leads to the next one, yellow goes on to the others, blue is the way out. `Done` goes on to the next stop, and a new screenshot works the order out again. Up to 12 stops it is always the shortest order, beyond that a very good one. When a step can be done at any of several places, one of them is on the route. On Reserve every exit needs something, and the panel says what.
+
+A raid screenshot puts you on the map with the direction you face. Once this raid's extract list was read, the map shows only the extracts on it, plus transits and secret exits, which are never on that list. The marks on steps are the overlay's own and are not sent to Tarkov.
 
 The flat map is still there: `Use the 2D map` under `Maps`. It also opens by itself for The Labyrinth, Terminal and Icebreaker, which have no 3D map yet. When he makes one, put it in `3d-maps/eft/labyrinth`, `terminal` or `icebreaker` and it is found by itself. His files are not part of this program or its download. Without them the program uses the flat map, and `Open 3D map` shows his website.
 

@@ -124,6 +124,15 @@ namespace TarkovOverlay
         private RoutePlan _planned;
         private string _plannedFor = "";
 
+        // Where a route may end when no extract was picked
+        private List<MapExtractPoint> RouteExits()
+        {
+            List<MapExtractPoint> exits = GetFilteredExtracts().FindAll(IsFreeExtract);
+            // On Reserve every exit needs something; one that needs a partner comes last
+            if (exits.Count == 0) exits = GetFilteredExtracts().FindAll(delegate(MapExtractPoint e) { return !IsHostile(e) && e.Name.IndexOf("(Co-op)", StringComparison.OrdinalIgnoreCase) < 0; });
+            return exits.Count > 0 ? exits : GetFilteredExtracts().FindAll(delegate(MapExtractPoint e) { return !IsHostile(e); });
+        }
+
         private MapRoute PlanRoute()
         {
             List<List<MapTaskSpot>> picks = RoutePicks();
@@ -143,11 +152,7 @@ namespace TarkovOverlay
                 if (wanted != null) exits.Add(wanted);
             }
             else if (_selectedExtract != null) exits.Add(_selectedExtract);
-            else
-            {
-                exits = GetFilteredExtracts().FindAll(IsFreeExtract);
-                if (exits.Count == 0) exits = GetFilteredExtracts().FindAll(delegate(MapExtractPoint e) { return !IsHostile(e); });
-            }
+            else exits = RouteExits();
 
             List<List<WorldPoint2D>> places = stops.ConvertAll(delegate(List<MapTaskSpot> g) { return g.ConvertAll(delegate(MapTaskSpot t) { return new WorldPoint2D(t.X, t.Z); }); });
             List<WorldPoint2D> from = new List<WorldPoint2D>();

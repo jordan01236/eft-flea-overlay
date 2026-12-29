@@ -31,7 +31,7 @@ body.ovPop{margin:0;background:var(--c2);overflow:hidden}body.ovPop #ovPane{left
 .in{width:100%;font:600 14px Bahnschrift,'Segoe UI',sans-serif;color:#fff;background:#111317;border:1px solid #343942;border-radius:5px;padding:10px 12px;outline:none}.in:focus{border-color:#6b7380}select.in{padding:9px 8px}
 .map{display:flex;align-items:center;gap:12px;padding:4px;margin-top:6px;border:2px solid transparent;background:var(--c3);border-radius:6px;cursor:pointer;font-weight:700;font-size:15px}.map:hover{background:#2f343c}.map.on{border-color:#e8230f}.map img,.map i{width:66px;height:38px;object-fit:cover;border-radius:3px;background:#111317;flex:none}.map span{flex:1}.map b{color:var(--y);padding-right:12px;font-size:16px}.map small{color:var(--d);font-weight:500;padding-right:12px}
 .q{padding:9px 8px;margin:0 -8px 3px;border-radius:6px;cursor:pointer;border:2px solid transparent}.q:hover{background:#23272d}.q.open{background:var(--c3)}.q.pick{border-color:var(--g)}
-.q .h{display:flex;gap:12px}.no{flex:none;width:26px;height:26px;border-radius:4px;background:var(--y);color:#111;font:700 14px/26px Bahnschrift,'Segoe UI',sans-serif;text-align:center}.no.any{background:#4a505a}.no.red{background:#e8230f;color:#fff}
+.q .h{display:flex;gap:12px}.no{flex:none;width:26px;height:26px;border-radius:4px;background:var(--y);color:#111;font:700 14px/26px Bahnschrift,'Segoe UI',sans-serif;text-align:center}.no.any{background:#4a505a}.no.red{background:#e8230f;color:#fff}.no.st{background:#fff}.way{background:var(--c3);border-left:4px solid var(--y);border-radius:5px;padding:10px 12px;margin:8px 0}.way b{color:#fff}.way .duo{margin:8px 0 0}.stp{display:inline-block;background:#fff;color:#111;border-radius:4px;padding:0 6px;margin-right:7px;font-weight:700;font-size:12px}
 .q .nm{font-weight:700;font-size:15px;color:#fff}.q .s1{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.q.open .s1,.q .st{display:none}.q.open .st{display:block;margin-top:9px}.q .away{color:var(--y);font-weight:700;font-size:13px}
 .step{display:flex;gap:9px;padding:9px 0;border-top:1px solid #3a3f48;align-items:flex-start}.step .tx{flex:1}.step.ok .tx{opacity:.45;text-decoration:line-through}.step .nd{display:block;color:var(--y);font-size:12.5px}
 .ck{all:unset;box-sizing:border-box;flex:none;cursor:pointer;width:20px;height:20px;border:2px solid #6b7380;border-radius:3px;background:#3a3f48;font:700 14px/16px 'Segoe UI';text-align:center;color:transparent}.ck.on{background:var(--g);border-color:var(--g);color:#0c1a14}.ck.big{width:42px;height:42px;font-size:20px;line-height:38px;border-radius:6px;background:transparent;color:#6b7380}.ck.big.on{background:var(--g);color:#0c1a14}
@@ -57,7 +57,7 @@ details{margin-top:8px}summary{cursor:pointer;padding:6px 0;font-weight:700}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:12px;margin-top:14px;align-items:start}.card{background:var(--c3);border-radius:8px;padding:13px;border:2px solid transparent}.card.can{border-color:var(--g)}.card h4{margin:0 0 9px;font-size:16px}.card .seg{margin-bottom:8px}.needs{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.need{width:52px;text-align:center;font-size:12px;cursor:pointer}.need.ok{color:var(--g)}
 table.l{width:100%;border-collapse:collapse;margin-top:12px}table.l td{padding:8px 10px;border-top:1px solid #343942;vertical-align:middle}table.l tr:hover td{background:#23272d}table.l .pic{width:40px;height:40px}table.l td:first-child{width:52px}.r{text-align:right;white-space:nowrap}
 #ovHello{position:fixed;inset:0;z-index:70;background:#000a;display:grid;place-items:center}#ovHello>div{background:var(--c2);border-radius:10px;padding:24px 28px;max-width:520px}#ovHello h2{margin:0 0 10px}#ovHello p{margin:0 0 12px;color:#cfd4da}#ovHello p b{display:block;color:#fff}
-#poi .ic.ovq{background:var(--y);color:#111;border-radius:3px;width:24px;height:24px;border:3px solid #111;outline:2px solid var(--y);font:700 13px/1 Bahnschrift,'Segoe UI',sans-serif}#poi .m.ovm{cursor:pointer}#poi .m.ovm.sel .ic{outline-color:#fff}#poi .m.ovm.to .ic{background:#e8230f;color:#fff;outline-color:#e8230f}#poi .ic.ovz{background:#d3382c;color:#fff}#poi .ic.ovu{background:#5b8def;color:#fff}
+#poi .ic.ovq{background:var(--y);color:#111;border-radius:3px;width:24px;height:24px;border:3px solid #111;outline:2px solid var(--y);font:700 13px/1 Bahnschrift,'Segoe UI',sans-serif}#poi .m.ovm{cursor:pointer}#poi .m.ovm.sel .ic{outline-color:#fff}#poi .m.ovm.stop .ic{background:#fff;outline-color:#fff;width:auto;min-width:24px;padding:0 2px}#poi .m.ovm.stop{z-index:2}#poi .m.ovm.off{opacity:.45}#poi .m.ovm.to .ic{background:#e8230f;color:#fff;outline-color:#e8230f}#poi .ic.ovz{background:#d3382c;color:#fff}#poi .ic.ovu{background:#5b8def;color:#fff}
 #poi .you.ovMe{z-index:3}#poi .you.ovMe .ic{background:none;border:0;box-shadow:none;width:54px;height:54px}#poi .you.ovMe .ic svg{width:54px;height:54px;display:block;overflow:visible}#poi .you.ovMe .nm{display:block!important;left:50%;top:-6px;transform:translate(-50%,-100%);background:#e8230f;border:0;color:#fff;font:700 13px/1 Bahnschrift,'Segoe UI';padding:5px 9px}
 #ovBar button:focus-visible,.b:focus-visible,.x:focus-visible{outline:2px solid #6db3ff;outline-offset:-2px}
 body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #ovPills,body.drilling #ovGo{display:none!important}`));
@@ -101,7 +101,7 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
   function feet() { feetOf(tab, foot); for (const [k, p] of pops) feetOf(k, p.foot); }
   function feetOf(tab, foot) {
     foot.replaceChildren();
-    if (tab === 'quests') foot.append(btn('All quests', 'b', () => open('allquests')), btn(picking ? 'Cancel' : 'Pick quests', 'b', () => { picking = picking ? null : new Set(); drawQuests(); feet(); }));
+    if (tab === 'quests') foot.append(btn('All quests', 'b', () => open('allquests')), btn('Route all quests', 'b', () => planAll()));
     else if (tab === 'items') foot.append(btn('My hideout', 'b', () => open('hideout')), btn('My stash', 'b', () => open('stash')));
     else if (tab === 'maps') foot.append(btn('Use the 2D map', 'b', () => send('flat'), 'The flat map with mines, spawns and loot. Its yellow button brings you back here'));
   }
@@ -186,33 +186,182 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
 
   // ==================== routes ====================
   // to = what the line leads to: {kind, name, q (quest id), t (step text), d}
-  let to = null, picking = null; const go = el('div'); go.id = 'ovGo'; go.hidden = true; document.body.append(go);
+  let to = null; const go = el('div'); go.id = 'ovGo'; go.hidden = true; document.body.append(go);
   const wayInfo = () => { const t = $('rHint').textContent; const i = t.indexOf('. Routes stay'); return i > 0 ? t.slice(0, i + 1) : t; };
-  function leadTo(target, p) { to = target; setMode('spot'); window.__goalName = target.name; window.__keyGoal?.(null); setGoal(p[0], p[2], p[1]); markTo(); drawGo(); if (!me) say('The way appears after a raid screenshot, or when you mark where you are under Route.'); }
+  function leadTo(target, p) { to = target; setMode('spot'); window.__goalName = target.name; window.__keyGoal?.(null); setGoal(p[0], p[2], p[1]); markTo(); drawGo(); if (!me && !target.stop) say('The way appears after a raid screenshot, or when you mark where you are under Route.'); }
   function clearWay() { to = null; stopPick(); $('rRes').hidden = true; window.__rid = (window.__rid | 0) + 1; wipeRoute(); routeGrp.clear(); routes = {}; goal = null; layerOn.goal = false; exSel.value = ''; window.__keyGoal?.(null); markTo(); drawGo(); window.__wake?.(6); }
-  function markTo() { for (const m of marks) m.d.classList.toggle('to', !!to?.q && m.sub === to.q && (!to.t || m.step === to.t)); layerOn.goal = !!goal && !to?.q && mode === 'spot'; }
+  function markTo() { for (const m of marks) m.d.classList.toggle('to', !!to?.q && m.sub === to.q && (!to.t || m.step === to.t) && (!to.p || same(m.p, to.p))); layerOn.goal = !!goal && !to?.q && mode === 'spot'; }
   function stepOf(q, t) { const Q = S.quests.find(x => x.id === q); return Q && [Q, Q.steps.find(s => s.text === t)]; }
-  function toQuest(q, s) { if (s?.spots.length) leadTo({ kind: 'Quest', name: q.name, q: q.id, t: s.text }, near(s.spots)); }
-  function toExit(x) { leadTo({ kind: 'Exit', name: x.name, exit: x.name }, [x.p[0], x.p[1], x.p[2]]); }
+  function toQuest(q, s, p) { if (s?.spots.length) leadTo({ kind: 'Quest', name: q.name, q: q.id, t: s.text, p, stop: !!p }, p || near(s.spots)); }
+  function toExit(x, stop) { leadTo({ kind: 'Exit', name: x.name, exit: x.name, stop }, [x.p[0], x.p[1], x.p[2]]); }
   function done() {
     const t = to; if (!t?.q) return clearWay();
     ticked[tickKey({ id: t.q }, { text: t.t })] = 1; saveTicks();
-    if (S.plan) next(t.q, t.t); else { clearWay(); say('That step is done.'); }
+    if (S.plan) { if (me && t.p) setMe(t.p[0], t.p[2], t.p[1]); next(t.q, t.t); } else { clearWay(); say('That step is done.'); }
     drawQuests(); drawMarks();
   }
-  const planSteps = () => { const l = S.plan ? S.plan.stops.map(s => ({ q: s.q, t: s.t })) : []; if (S.plan?.end?.q) l.push({ q: S.plan.end.q, t: S.plan.end.t }); return l; };
+  // The steps on the route. One that is ticked off, or whose quest is finished, is not
+  const planSteps = () => { const l = S?.plan ? S.plan.stops.map(s => ({ q: s.q, t: s.t })) : []; if (S?.plan?.end?.q) l.push({ q: S.plan.end.q, t: S.plan.end.t }); return l.filter(s => { const o = stepOf(s.q, s.t); return o?.[1]?.spots.length && !ticked[tickKey(...o)]; }); };
   let planLead = ''; // Leads to the first stop again when the order changes
-  function next(q, t) { const rest = planSteps().filter(s => !(s.q === q && s.t === t)); planLead = ''; send('plan', { steps: rest }); if (!rest.length) { clearWay(); say('That was the last quest of your plan.'); } }
-  function planAll(ids) {
-    const steps = []; for (const q of S.quests) if (!ids || ids.has(q.id)) for (const s of q.steps) if (s.spots.length && !ticked[tickKey(q, s)]) steps.push({ q: q.id, t: s.text });
-    if (!steps.length) return say('None of these quests has a place on ' + S.mapName + '.');
-    planLead = ''; send('plan', { steps }); open('route');
+  function next(q, t) {
+    const rest = planSteps().filter(s => !(s.q === q && s.t === t)), out = rest.length ? null : plan()?.end; setPlan(rest); if (rest.length) return;
+    const x = out && !out.q && S.exits.find(e => e.name === out.name); if (x) { toExit(x); say('Last stop done. Now out: ' + x.name + '.'); } else say('That was the last stop of your route.');
   }
+  function planAll() { const steps = S.quests.flatMap(openSteps); if (!steps.length) return say('None of your quests has a place on ' + S.mapName + '.'); setPlan(steps); }
   function followPlan() {
-    const p = S.plan; if (!p) { if (planLead) { planLead = ''; clearWay(); } return; }
-    const f = p.stops[0]; const key = f ? f.q + f.t : 'end'; if (key === planLead) return; planLead = key;
-    if (f) { const [Q, s] = stepOf(f.q, f.t) || []; if (s) toQuest(Q, s); }
-    else if (p.end) { const x = S.exits.find(e => e.name === p.end.name); if (x) toExit(x); }
+    const p = plan(); if (!S.plan) { if (planLead) { planLead = ''; clearWay(); } return; } if (!p || tourBusy) return;
+    const f = p.stops[0] || (p.end?.q ? p.end : null), key = f ? f.q + f.t + (f.p || '') : 'end' + p.end?.name; if (key === planLead) return; planLead = key;
+    if (f) { const [Q, s] = stepOf(f.q, f.t) || []; if (s) toQuest(Q, s, f.p); }
+    else if (p.end) { const x = S.exits.find(e => e.name === p.end.name); if (x) toExit(x, true); }
+  }
+  // ==================== the best way past several quests ====================
+  // S.plan says which steps are on the route. Their order, the place for each and the way out are worked out here on the walking data
+  // (0.5 m cells with floors and stairs), in a worker so that the map stays smooth. tour = {key, stops: [{q, t, name, p, leg, path}], end, total}
+  let tour = null, tourBusy = false, tourKey = '', tourExit = '', tourBad = false, grid = null, walker = null, walkerT = 0, tourTags = []; const ways = new Map(), walked = new Set();
+  const tourGrp = new THREE.Group(); { const wipe = routeGrp.clear; routeGrp.clear = function () { this.remove(tourGrp); wipe.call(this); this.add(tourGrp); return this; }; routeGrp.add(tourGrp); }
+  const WALKER = `let N;onmessage=e=>{const d=e.data;if(d.off){N=d;return;}const {nx:NX,nz:NZ,off,hb,ci,st,out}=N,n=ci.length,G=new Float32Array(n).fill(Infinity),from=new Int32Array(n).fill(-1),done=new Uint8Array(n);
+const DR=[-1,1,0,0,-1,-1,1,1],DC=[0,0,-1,1,-1,1,-1,1],nb=new Int32Array(8),W=4,B=96,bk=Array.from({length:B},()=>[]);let left=1;G[d.from]=0;bk[0].push(d.from);
+for(let q=0;left>0;q++){const l=bk[q%B];for(let i=0;i<l.length;i++){const k=l[i];if(done[k])continue;done[k]=1;const c=ci[k],r=Math.floor(c/NX),cc=c-r*NX,h=hb[k],sk=st[k];let m=0;
+for(let d=0;d<8;d++){const rr=r+DR[d],c2=cc+DC[d];nb[d]=-1;if(rr<0||c2<0||rr>=NZ||c2>=NX)continue;const x=rr*NX+c2;let best=-1,bd=99;for(let y=off[x];y<off[x+1];y++){const e=Math.abs(hb[y]-h);if(e<bd&&e<(sk&&st[y]?11:7)){bd=e;best=y;}}nb[d]=best;if(best>=0)m++;}
+const wall=1+(8-m)*.06;for(let d=0;d<8;d++){const y=nb[d];if(y<0||done[y])continue;if(d>=4&&(nb[DR[d]<0?0:1]<0||nb[DC[d]<0?2:3]<0))continue;let v=wall+Math.abs(hb[y]-h)*.15;if(out&&out[ci[y]])v+=8;const g=G[k]+(d>=4?1.4142:1)*v;if(g<G[y]){G[y]=g;from[y]=k;bk[Math.floor(g*W)%B].push(y);left++;}}}
+left-=l.length;l.length=0;}
+const ways=d.to.map(t=>{if(!done[t])return null;const all=[];for(let k=t;k>=0;k=from[k])all.push(k);all.reverse();let len=0;const p=[];for(let i=0;i<all.length;i++){const k=all[i],a=i?all[i-1]:k,dc=ci[k]%NX-ci[a]%NX,dr=Math.floor(ci[k]/NX)-Math.floor(ci[a]/NX),dy=(hb[k]-hb[a])*N.bin;len+=Math.hypot(dc*N.cell,dr*N.cell,dy);if(i%3===0||i===all.length-1||Math.abs(dy)>.05)p.push(k);}return {cost:G[t]*N.cell,len,path:Int32Array.from(p)};});
+postMessage({from:d.from,to:d.to,ways});}`;
+  async function loadGrid() {
+    if (grid) return grid; const N = await loadNav3(); if (!N) return null; let out = null;
+    if (!N.always) try { await loadNav(); out = new Uint8Array(N.nx * N.nz); for (let r = 0; r < N.nz; r++) for (let c = 0; c < N.nx; c++) if (NAV.cls[(r + N.r0) * NW + c + N.c0] === 0) out[r * N.nx + c] = 1; } catch (e) { out = null; }
+    return grid = { nx: N.nx, nz: N.nz, off: N.off, hb: N.hb, ci: N.ci, st: N.st, cell: N.cell, bin: N.bin, out };
+  }
+  // The closest spot that is joined to the rest of the map
+  function joined(p) {
+    const N = N3, c0 = Math.floor((p[0] - N.x0) / N.cell), r0 = Math.floor((p[2] - N.z0) / N.cell); let best = -1, bd = 1e9;
+    for (const R of [16, 60, 240]) {
+      for (let r = Math.max(0, r0 - R); r <= Math.min(N.nz - 1, r0 + R); r++) for (let c = Math.max(0, c0 - R); c <= Math.min(N.nx - 1, c0 + R); c++) for (let k = N.off[r * N.nx + c]; k < N.off[r * N.nx + c + 1]; k++) if (N.main[k]) { const d = Math.hypot(c - c0, r - r0) * N.cell + 4 * Math.abs(n3y(k) - p[1]); if (d < bd) { bd = d; best = k; } }
+      if (best >= 0 && bd <= R * N.cell) break;
+    }
+    return best;
+  }
+  function walk(from, to) {
+    return new Promise((yes, no) => {
+      if (!walker) { walker = new Worker(URL.createObjectURL(new Blob([WALKER], { type: 'text/javascript' }))); walker.postMessage(grid); }
+      clearTimeout(walkerT); walkerT = setTimeout(() => { walker?.terminate(); walker = null; }, 60000); // Its copy of the ground is given back when it is not used
+      walker.onerror = e => { walker.terminate(); walker = null; no(e); }; walker.onmessage = e => { e.data.to.forEach((t, i) => { if (e.data.ways[i]) ways.set(from + '>' + t, e.data.ways[i]); }); yes(); }; walker.postMessage({ from, to });
+    });
+  }
+  const way = (a, b) => { const w = ways.get(a + '>' + b); if (w) return w; const v = ways.get(b + '>' + a); return v && { cost: v.cost, len: v.len, path: v.path.slice().reverse() }; };
+  // The cheapest order past all stops to one of the ends. stops: a list of places for each, one of which is enough; start is null when it is not known
+  function bestOrder(start, stops, ends, cost) {
+    const at = stops.flatMap((l, s) => l.map(p => ({ s, p }))), m = at.length, n = stops.length, C = new Float64Array(m * m), first = at.map(a => start == null ? 0 : cost(start, a.p));
+    for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) C[a * m + b] = at[a].s === at[b].s ? 0 : cost(at[a].p, at[b].p);
+    const out = at.map(a => { let e = -1, c = ends.length ? Infinity : 0; ends.forEach((x, i) => { const d = cost(a.p, x); if (d < c) { c = d; e = i; } }); return { e, c: Number.isFinite(c) ? c : 1e6 }; });
+    const result = l => ({ order: l.map(i => at[i]), end: out[l[l.length - 1]].e });
+    if (n <= 12) {
+      const sets = 1 << n, K = new Float64Array(sets * m).fill(Infinity), B = new Int16Array(sets * m).fill(-1);
+      for (let set = 1; set < sets; set++) for (let b = 0; b < m; b++) {
+        const bit = 1 << at[b].s; if (!(set & bit)) continue; const rest = set & ~bit; if (!rest) { K[set * m + b] = first[b]; continue; }
+        for (let a = 0; a < m; a++) if (rest & (1 << at[a].s)) { const c = K[rest * m + a] + C[a * m + b]; if (c < K[set * m + b]) { K[set * m + b] = c; B[set * m + b] = a; } }
+      }
+      let set = sets - 1, b = 0; for (let i = 1; i < m; i++) if (K[set * m + i] + out[i].c < K[set * m + b] + out[b].c) b = i;
+      const l = []; while (b >= 0) { l.unshift(b); const a = B[set * m + b]; set &= ~(1 << at[b].s); b = a; } return result(l);
+    }
+    // Too many to try every order: always the closest next one, then parts are turned around or moved while that helps
+    const places = stops.map((_, s) => at.map((a, i) => i).filter(i => at[i].s === s));
+    const run = order => {
+      let c = places[order[0]].map(i => first[i]); const back = [];
+      for (let k = 1; k < order.length; k++) { const p = places[order[k - 1]], b = []; c = places[order[k]].map((i, x) => { let v = Infinity; p.forEach((j, y) => { const d = c[y] + C[j * m + i]; if (d < v) { v = d; b[x] = y; } }); return v; }); back.push(b); }
+      const z = places[order[order.length - 1]]; let e = 0; c = c.map((v, x) => v + out[z[x]].c); c.forEach((v, x) => { if (v < c[e]) e = x; });
+      return { total: c[e], pick: () => { const l = []; let x = e; for (let k = order.length - 1; k >= 0; k--) { l.unshift(places[order[k]][x]); if (k) x = back[k - 1][x]; } return l; } };
+    };
+    let best = null; for (let begin = -1; begin < Math.min(m, 24); begin++) {
+      const left = new Set(stops.keys()), order = []; let last = begin; if (begin >= 0) { order.push(at[begin].s); left.delete(at[begin].s); }
+      while (left.size) { let b = -1, bd = Infinity; for (let i = 0; i < m; i++) if (left.has(at[i].s)) { const d = last < 0 ? first[i] : C[last * m + i]; if (b < 0 || d < bd) { bd = d; b = i; } } order.push(at[b].s); left.delete(at[b].s); last = b; }
+      let now = run(order).total;
+      for (let better = true; better;) {
+        better = false;
+        const attempt = o => { const t = run(o).total; if (t < now - .01) { now = t; order.splice(0, n, ...o); better = true; } };
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) attempt([...order.slice(0, i), ...order.slice(i, j + 1).reverse(), ...order.slice(j + 1)]);
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) { const o = order.slice(), [x] = o.splice(i, 1); o.splice(j, 0, x); attempt(o); }
+      }
+      if (!best || now < best.now) best = { now, order };
+    }
+    return result(run(best.order).pick());
+  }
+  const flatWay = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  async function planTour() {
+    const steps = planSteps(), here = me && [me.x, me.y ?? heightAt(me.x, me.z), me.z], leave = S.plan?.end?.q;
+    if (!steps.length) { if (tour || tourBusy) { tour = null; tourBusy = false; tourKey = ''; drawTour(); } tourExit = ''; if (S?.plan) next(); return; }
+    const all = steps.map(s => ({ ...s, name: stepOf(s.q, s.t)[0].name, spots: stepOf(s.q, s.t)[1].spots })), endStep = leave && all.find(s => s.q === leave && s.t === S.plan.end.t), stops = all.filter(s => s !== endStep);
+    const chosen = S.exits.find(x => x.name === tourExit), exits = endStep ? endStep.spots.map(p => ({ name: endStep.name, note: '', p, q: endStep.q, t: endStep.t })) : chosen ? [chosen] : S.exits.filter(x => x.open);
+    // The places of a step come closest first, which changes while you walk: sorted, they give the same key
+    const key = JSON.stringify([here && here.map(Math.round), stops.map(s => [s.q, s.t, s.spots.map(String).sort()]).sort(), exits.map(x => [x.name, x.p]).sort()]); if (key === tourKey) return; tourKey = key; tourBusy = true; drawPlan();
+    const stale = () => tourKey !== key; let made = null;
+    try {
+      if (!await loadGrid()) throw new Error('no walking data'); if (stale()) return;
+      // Steps with many places: only the most promising ones are walked
+      if (stops.length && stops.reduce((n, s) => n + s.spots.length, 0) > 24) {
+        const near = bestOrder(here, stops.map(s => s.spots), exits.map(x => x.p), flatWay).order;
+        near.forEach((o, i) => { const s = stops[o.s], a = near[i - 1]?.p || here || o.p, b = near[i + 1]?.p || o.p; s.spots = [o.p, ...s.spots.filter(p => p !== o.p).sort((x, y) => flatWay(a, x) + flatWay(x, b) - flatWay(a, y) - flatWay(y, b)).slice(0, 2)]; });
+      }
+      const node = new Map(), at = p => { let k = node.get(p); if (k === undefined) node.set(p, k = joined(p)); return k; }, froms = [...(here ? [here] : []), ...stops.flatMap(s => s.spots)] /* you first: a new position is then the only one to walk from */, tos = [...new Set([...froms, ...exits.map(x => x.p)].map(at))].filter(k => k >= 0);
+      for (const k of new Set(froms.map(at))) if (k >= 0 && !tos.every(t => t === k || way(k, t))) { await walk(k, tos); if (stale()) return; }
+      const cost = (a, b) => { const x = at(a), y = at(b); return x === y ? flatWay(a, b) : way(x, y)?.cost ?? 1e5 + flatWay(a, b); };
+      let got; if (stops.length) got = bestOrder(here, stops.map(s => s.spots), exits.map(x => x.p), cost);
+      else { got = { order: [], end: -1 }; let c = Infinity; exits.forEach((x, i) => { const d = here ? cost(here, x.p) : 0; if (d < c) { c = d; got.end = i; } }); }
+      const list = []; let from = here, total = 0;
+      const leg = p => { const w = from && way(at(from), at(p)), same = from && at(from) === at(p), m = !from ? -1 : same ? flatWay(from, p) : w ? w.len : flatWay(from, p); total += Math.max(0, m); const r = { p, leg: m, path: w && !same ? [...w.path].map(k => { const c = N3.ci[k]; return new THREE.Vector3(N3.x0 + (c % N3.nx + .5) * N3.cell, n3y(k) + .1, N3.z0 + (Math.floor(c / N3.nx) + .5) * N3.cell); }) : from && m > 3 ? [from, p].map(q => new THREE.Vector3(q[0], q[1] + .5, q[2])) : null }; from = p; return r; };
+      for (const o of got.order) list.push({ q: stops[o.s].q, t: stops[o.s].t, name: stops[o.s].name, ...leg(o.p) });
+      const x = exits[got.end]; made = { key, stops: list, end: x ? { name: x.name, note: x.note, q: x.q, t: x.t, ...leg(x.p) } : null, total, foot: true };
+    } catch (e) { console.warn('route past several quests', e); }
+    if (stale()) return; tourBusy = false; tourBad = !made; tour = made; drawTour(); planLead = ''; followPlan(); drawPlan();
+  }
+  // What the panels show: worked out on the walking data, or the overlay's own order when there is none
+  const plan = () => !S?.plan ? null : tour || (tourBad ? S.plan : null);
+  function drawPlan() { drawQuests(); drawRoute(); drawGo(); }
+  // A line, with the parts above the floor you look at laid just under its ceiling, as he does it
+  function layLine(pts, color) {
+    const cut = window.__floorCut; let run = [], up = false; const end = () => { if (run.length > 1) tourGrp.add(up ? ribbon(run.map(v => new THREE.Vector3(v.x, cut - .6, v.z)), new THREE.Color(color).lerp(new THREE.Color(0xffffff), .3), .85, 0) : ribbon(run, color, 1, .42)); };
+    for (const v of pts) { const u = cut != null && v.y > cut - .2; if (run.length && u !== up) { run.push(v); end(); run = [v]; } else run.push(v); up = u; } end();
+  }
+  function drawTour() {
+    tourGrp.traverse(o => o.geometry?.dispose()); tourGrp.clear(); dropMarks(tourTags);
+    if (tour) {
+      const all = [...tour.stops, ...(tour.end ? [tour.end] : [])];
+      // The way to the first stop is his red and green line
+      all.forEach((s, i) => { if (i && s.path) layLine(s.path, s === tour.end ? 0x4da3ff : 0xffd60a); });
+      if (tour.end) { addMark('ovout', '', tour.end.p, 'Out: ' + tour.end.name, '⚑', '#4da3ff', '', false, 'Your route ends here'); tourTags.push(mk[mk.length - 1]); layerOn.ovout = true; }
+    }
+    numberMarks(); window.__wake?.(10);
+  }
+  const same = (a, b) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < .5;
+  function numberMarks() {
+    const st = tour ? tour.stops : [];
+    for (const m of marks) {
+      const i = st.findIndex(s => s.q === m.sub && s.t === m.step && same(s.p, m.p)); let a = i, b = i;
+      if (i >= 0) { while (a > 0 && flatWay(st[a - 1].p, m.p) < 4) a--; while (b < st.length - 1 && flatWay(st[b + 1].p, m.p) < 4) b++; }
+      const ic = m.d.querySelector('.ic'); ic.textContent = i < 0 ? m.no : a === b ? i + 1 : a + 1 + '-' + (b + 1); m.d.classList.toggle('stop', i >= 0); m.d.classList.toggle('off', !!tour && i < 0);
+    }
+  }
+  { const d = window.__r3draw; window.__r3draw = () => { d(); drawTour(); }; } // Another floor was chosen
+  const inPlan = q => planSteps().some(s => s.q === q.id);
+  const openSteps = q => q.steps.filter(s => s.spots.length && !ticked[tickKey(q, s)]).map(s => ({ q: q.id, t: s.text }));
+  function setPlan(steps) { planLead = ''; send('plan', { steps }); if (!steps.length) { S.plan = null; clearWay(); drawPlan(); } }
+  function togglePlan(q) {
+    if (inPlan(q)) return setPlan(planSteps().filter(s => s.q !== q.id)); const add = openSteps(q); if (!add.length) return say('Every step of ' + q.name + ' with a place here is ticked off.');
+    setPlan([...planSteps(), ...add]);
+  }
+
+  // Once the extract list of this raid was read, his marks for the exits you do not have go away. Transits and secret exits, which are not
+  // on that list, stay, and so does a mark that fits none of the overlay's exits. An exit of yours that his map lacks gets a mark
+  const ownExits = [], plain = s => s.toLowerCase().replace(/\(.*?\)| · .*/g, '').replace(/[^a-z0-9]/g, '');
+  function drawExits() {
+    dropMarks(ownExits); const known = S.exits.some(x => x.raid), l = S.exits.filter(x => x.kind !== 'transit'), d = (x, m) => Math.hypot(x.p[0] - m.v.x, x.p[2] - m.v.z), his = mk.filter(m => m.layer === 'exfil');
+    for (const m of his) {
+      m.kind ??= m.sub; m.exit ??= plain(m.d.querySelector('.nm').textContent); m.sub = m.kind; if (!known || m.kind === 'transit' || m.kind === 'secret') continue;
+      const c = Math.min(...l.map(x => d(x, m))), named = l.filter(x => plain(x.name) === m.exit), yours = named.some(x => x.raid) || (c < 60 && l.some(x => x.raid && d(x, m) < c + 10));
+      if (!yours && (named.length || c < 60)) m.sub = 'not yours';
+    }
+    if (known) for (const x of l) if (x.raid && !his.some(m => m.sub !== 'not yours' && (m.exit === plain(x.name) || d(x, m) < 60))) { const k = EXK[x.kind] || EXK.pmc; addMark('exfil', EXK[x.kind] ? x.kind : 'pmc', x.p, x.name, k[2], k[1], '', false, x.name + (x.note ? ' · ' + x.note : '')); ownExits.push(mk[mk.length - 1]); }
+    window.__wake?.(6);
   }
   function nearestQuest() {
     let best = null; for (const q of S.quests) for (const s of q.steps) if (s.spots.length && !ticked[tickKey(q, s)]) { const d = s.d >= 0 ? s.d : me ? Math.hypot(near(s.spots)[0] - me.x, near(s.spots)[2] - me.z) : 0; if (!best || d < best.d) best = { q, s, d }; }
@@ -221,34 +370,37 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
   function drawGo() {
     const on = !!to && !!me; go.hidden = !to; if (!to) { drawRoute(); return; }
     const d = $('rRes').hidden ? '' : $('rFastD').textContent;
-    go.replaceChildren(el('b', '', d || (on ? '...' : '–')), el('div', '', el('small', '', to.kind), el('span', '', to.name)));
-    if (to.q) go.append(btn('Done', 'b y s', done, 'This step is done')); go.append(btn('✕', 'x', () => { if (S.plan) send('plan', { steps: [] }); clearWay(); }, 'Clear the route')); drawRoute();
+    go.replaceChildren(el('b', '', to.stop && me && to.p && flatWay([me.x, 0, me.z], to.p) < 4 ? 'Here' : d || (on ? '...' : '–')), el('div', '', el('small', '', to.stop && plan()?.stops.length ? 'Stop 1 of ' + plan().stops.length : to.kind), el('span', '', to.name)));
+    if (to.q) go.append(btn('Done', 'b y s', done, 'This step is done')); go.append(btn('✕', 'x', () => { if (S.plan) setPlan([]); clearWay(); }, 'Clear the route')); drawRoute();
   }
-  let goT = 0; const later = () => { clearTimeout(goT); goT = setTimeout(() => { if (to && !goal && exSel.value === '') { to = null; markTo(); } drawGo(); }, 60); };
+  let goT = 0; const later = () => { clearTimeout(goT); goT = setTimeout(() => { if (to && !goal && exSel.value === '') { to = null; markTo(); } drawGo(); if (S) planTour(); }, 60); };
   new MutationObserver(later).observe($('rHint'), { childList: true, characterData: true, subtree: true }); new MutationObserver(later).observe($('rRes'), { attributes: true, childList: true, subtree: true, characterData: true });
   let openEx = new Set();
   function exitRow(x) {
-    const r = el('div', 'exit' + (to?.exit === x.name ? ' on' : ''), el('div', 'f', x.name, x.raid && el('span', 'tag g', 'this raid'), x.hostile && el('span', 'tag r', 'hostile'), x.note && el('small', '', x.note)), x.d >= 0 && el('b', '', meters(x.d)));
-    r.onclick = () => { if (S.plan) send('plan', { steps: [] }); toExit(x); }; return r;
+    const r = el('div', 'exit' + (to?.exit === x.name || plan()?.end?.name === x.name ? ' on' : ''), el('div', 'f', x.name, x.raid && el('span', 'tag g', 'this raid'), x.hostile && el('span', 'tag r', 'hostile'), x.note && el('small', '', x.note)), x.d >= 0 && el('b', '', meters(x.d)));
+    r.onclick = () => { if (!S.plan) return toExit(x); if (S.plan.end?.q) return say('A quest on your route already decides where you leave.'); tourExit = tourExit === x.name ? '' : x.name; planTour(); say(tourExit ? 'Your route ends at ' + x.name + '. Click it again for the best exit.' : 'Your route ends at the best exit again.'); }; return r;
   }
   function drawRoute() {
     const R = sec.route; if (!S) return; const n = nearestQuest(), frag = [];
     frag.push(S.you ? el('p', 'dim', 'Pinned ', el('span', 'gold', S.you.at), '. ', n ? 'Nearest quest spot: ' + meters(n.d) : 'None of your quests has a place here.') : el('p', 'dim', me ? 'You marked your place yourself. A raid screenshot replaces it.' : 'Press your screenshot key in a raid, and distances and routes start where you are.'));
-    frag.push(el('div', 'duo', btn('Nearest quest', 'b y', () => { const b = nearestQuest(); if (!me) return say('Take a raid screenshot first, or mark where you are.'); if (b) { if (S.plan) send('plan', { steps: [] }); toQuest(b.q, b.s); } else say('None of your quests has a place here.'); }), btn('Way out', 'b', () => { const x = S.exits.find(e => e.best) || (me && S.exits.filter(e => e.kind === 'pmc' && !e.hostile).sort((a, b) => Math.hypot(a.p[0] - me.x, a.p[2] - me.z) - Math.hypot(b.p[0] - me.x, b.p[2] - me.z))[0]); if (!me) return say('Take a raid screenshot first, or mark where you are.'); if (x) { if (S.plan) send('plan', { steps: [] }); toExit(x); } })));
+    frag.push(el('div', 'duo', btn('Nearest quest', 'b y', () => { const b = nearestQuest(); if (!me) return say('Take a raid screenshot first, or mark where you are.'); if (b) { if (S.plan) setPlan([]); toQuest(b.q, b.s); } else say('None of your quests has a place here.'); }), btn('Way out', 'b', () => { const x = S.exits.find(e => e.best) || (me && S.exits.filter(e => e.kind === 'pmc' && !e.hostile).sort((a, b) => Math.hypot(a.p[0] - me.x, a.p[2] - me.z) - Math.hypot(b.p[0] - me.x, b.p[2] - me.z))[0]); if (!me) return say('Take a raid screenshot first, or mark where you are.'); if (x) { if (S.plan) setPlan([]); toExit(x); } })));
     if (!S.you) frag.push(btn(me ? 'Move my marker' : 'Mark where I am', 'b', () => { $('rMark').click(); say('Click the spot on the map where you are.'); }));
     if (to) {
       frag.push(el('h3', '', 'To ' + to.name)); const shown = !$('rRes').hidden;
       if (shown) for (const [id, col, text] of [['rFast', '#ff3b30', 'Fastest '], ['rSafe', '#38d39f', 'Safer, along the edge ']]) { const r = el('div', 'line', el('span', '', text + $(id + 'D').textContent), el('span', '', $(id).classList.contains('on') ? 'shown' : 'hidden')); r.style.borderLeft = '4px solid ' + col; r.onclick = () => { $(id).click(); drawRoute(); }; frag.push(r); }
-      const t = wayInfo(); if (t && !(shown && t.startsWith('To '))) frag.push(el('p', 'dim', t)); frag.push(el('div', 'duo', btn('Clear route', 'b', () => { if (S.plan) send('plan', { steps: [] }); clearWay(); })));
+      const t = wayInfo(); if (t && !(shown && t.startsWith('To '))) frag.push(el('p', 'dim', t)); if (!S.plan) frag.push(el('div', 'duo', btn('Clear route', 'b', clearWay)));
     }
     if (S.plan) {
-      const p = S.plan; frag.push(el('h3', '', 'Raid plan: ' + new Set(p.stops.map(s => s.q)).size + (new Set(p.stops.map(s => s.q)).size === 1 ? ' quest' : ' quests')));
-      p.stops.forEach((s, i) => { const c = el('div', 'q open', el('div', 'h', el('span', 'no' + (i ? '' : ' red'), i + 1), el('div', 'row', el('div', 'f', el('div', 'nm', s.name), el('div', 'dim', s.t)), s.leg >= 0 && el('b', 'gold', meters(s.leg)))));
-        c.querySelector('.row').style.flex = 1; if (!i) c.append(el('div', 'duo', btn('Done', 'b s', done), btn('Skip', 'b s', () => next(s.q, s.t)))); frag.push(c); });
-      if (p.end) frag.push(el('div', 'exit', el('div', 'f', 'Then out: ' + p.end.name, p.end.note && el('small', '', p.end.note)), p.end.leg >= 0 && el('b', '', meters(p.end.leg))));
-      frag.push(el('p', 'dim', 'About ' + meters(p.total) + (p.foot ? ' on foot in total.' : ' in total, in straight lines.')), el('div', 'duo', btn('Change', 'b', () => { picking = new Set(p.stops.map(s => s.q)); open('quests'); drawQuests(); }), btn('Clear plan', 'b', () => { send('plan', { steps: [] }); clearWay(); })));
-    } else frag.push(el('h3', '', 'Raid plan'), el('p', 'dim', 'A route past your quests, then out.'), el('div', 'duo', btn('Route all quests', 'b y', () => planAll(null)), btn('Pick quests', 'b', () => { picking = new Set(); open('quests'); drawQuests(); })));
-    frag.push(el('h3', '', 'Exits'), el('p', 'dim', (S.you ? 'Closest first. ' : '') + 'Click one for the route.' + (S.exitsRead ? ' ' + S.exitsRead + ' exits of this raid read.' : '')));
+      const p = plan(), n = new Set(planSteps().map(s => s.q)).size; frag.push(el('h3', '', 'Best route: ' + n + (n === 1 ? ' quest' : ' quests'))); if (tourBusy) frag.push(el('p', 'dim', 'Working out the best route...'));
+      if (p) {
+        p.stops.forEach((s, i) => { const c = el('div', 'q open', el('div', 'h', el('span', 'no' + (i ? ' st' : ' red'), i + 1), el('div', 'row', el('div', 'f', el('div', 'nm', s.name), el('div', 'dim', s.t)), s.leg >= 0 && el('b', 'gold', meters(s.leg)))));
+          c.querySelector('.row').style.flex = 1; if (s.p) c.onclick = () => flyTo(s.p); if (!i) { const d = el('div', 'duo', btn('Done', 'b s', done), btn('Skip', 'b s', () => next(s.q, s.t))); d.onclick = e => e.stopPropagation(); c.append(d); } frag.push(c); });
+        if (p.end) { const r = el('div', 'exit', el('div', 'f', 'Then out: ' + p.end.name, p.end.note && el('small', '', p.end.note)), p.end.leg >= 0 && el('b', '', meters(p.end.leg))); if (p.end.p) r.onclick = () => flyTo(p.end.p); frag.push(r); }
+        frag.push(el('p', 'dim', 'About ' + meters(p.total) + (p.foot ? ' on foot' : ' in straight lines') + (me ? '. ' : ' from the first stop. ') + 'Red leads to the next stop, yellow goes on to the others, blue is the way out.' + (me ? '' : ' After a raid screenshot the route starts where you are.')));
+      }
+      frag.push(el('div', 'duo', btn('Change quests', 'b', () => open('quests')), btn('Clear route', 'b', () => setPlan([]))));
+    } else frag.push(el('h3', '', 'Best route'), el('p', 'dim', 'The shortest way past your quests, then out.'), el('div', 'duo', btn('Route all quests', 'b y', () => planAll()), btn('Pick quests', 'b', () => open('quests'))));
+    frag.push(el('h3', '', 'Exits'), el('p', 'dim', (S.you ? 'Closest first. ' : '') + (S.plan ? 'Click one to end your route there.' : 'Click one for the route.') + (S.exitsRead ? ' ' + S.exitsRead + ' exits of this raid read.' : '')));
     const raid = S.exits.filter(x => x.raid), rest = S.exits.filter(x => !x.raid); for (const x of raid) frag.push(exitRow(x));
     for (const [k, name] of [['pmc', raid.length ? 'Not in this raid' : ''], ['scav', 'Scav'], ['shared', 'Co-op'], ['transit', 'Transits']]) {
       const l = rest.filter(x => x.kind === k); if (!l.length) continue; if (!name) { for (const x of l) frag.push(exitRow(x)); continue; }
@@ -263,7 +415,7 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
   const tickKey = (q, s) => S.profile + '|' + q.id + '|' + s.text, saveTicks = () => keep.set('ovTicked', JSON.stringify(ticked));
   const near = spots => !me ? spots[0] : spots.reduce((a, b) => Math.hypot(b[0] - me.x, b[2] - me.z, (b[1] - (me.y ?? b[1])) * 2) < Math.hypot(a[0] - me.x, a[2] - me.z, (a[1] - (me.y ?? a[1])) * 2) ? b : a);
   function select(id, scroll) {
-    openId = id; for (const [k, c] of cards) c.classList.toggle('open', k === id || !!picking?.has(k)); for (const m of marks) m.d.classList.toggle('sel', m.sub === id); if (scroll) cards.get(id)?.scrollIntoView({ block: 'nearest' });
+    openId = id; for (const [k, c] of cards) c.classList.toggle('open', k === id); for (const m of marks) m.d.classList.toggle('sel', m.sub === id); if (scroll) cards.get(id)?.scrollIntoView({ block: 'nearest' });
   }
   function drawMarks() {
     dropMarks(marks);
@@ -271,25 +423,27 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
       if (ticked[tickKey(q, s)]) return;
       for (const p of s.spots) {
         addMark('ovq', q.id, p, q.name, String(n + 1), '', 'ovq', true, q.name + ': ' + s.text);
-        const m = mk[mk.length - 1]; m.step = s.text; m.d.classList.add('ovm'); m.d.onclick = () => { if (picking) { picking.has(q.id) ? picking.delete(q.id) : picking.add(q.id); drawQuests(); return; } if (!on('quests')) open('quests'); select(q.id, true); }; marks.push(m);
+        const m = mk[mk.length - 1]; m.step = s.text; m.p = p; m.no = n + 1; m.d.classList.add('ovm'); m.d.onclick = () => { if (!on('quests')) open('quests'); select(q.id, true); }; marks.push(m);
       }
     }));
-    layerOn.ovq = questsOn; select(openId); markTo(); window.__wake?.(6);
+    layerOn.ovq = questsOn; select(openId); markTo(); numberMarks(); window.__wake?.(6);
   }
-  function finish(q) { send('done', { id: q.id }); if (to?.q === q.id) clearWay(); say(q.name + ' marked done.', 'Undo', () => send('active', { id: q.id })); }
+  function finish(q) { if (inPlan(q)) setPlan(planSteps().filter(s => s.q !== q.id)); else if (to?.q === q.id) clearWay(); send('done', { id: q.id }); say(q.name + ' marked done.', 'Undo', () => send('active', { id: q.id })); }
+  const stopNo = (q, s) => (plan()?.stops.findIndex(x => x.q === q.id && x.t === s.text) ?? -1) + 1;
   function drawQuests() {
     const Q = sec.quests, y = box('quests').scrollTop, frag = [who()]; cards = new Map();
-    if (picking) frag.push(el('h3', '', 'Pick quests for this raid'), el('p', 'dim', 'Click them on the map, or tick them in the list below.'), el('div', 'duo', btn('Confirm', 'b y', () => { const p = picking; if (!p.size) return say('Tick at least one quest.'); picking = null; planAll(p); drawQuests(); }), btn('Cancel', 'b', () => { picking = null; drawQuests(); feet(); })));
     frag.push(el('h3', '', 'Active on ' + S.mapName)); if (!S.quests.length) frag.push(el('p', 'dim', 'No active quests here. Quests you accept or finish in Tarkov show up by themselves.'));
+    if (S.plan) { const p = plan(); frag.push(el('div', 'way', el('b', '', 'Best route'), el('div', '', tourBusy || !p ? 'Working it out...' : p.stops.length + (p.stops.length === 1 ? ' stop' : ' stops') + (p.end ? ', then out at ' + p.end.name : '') + '. About ' + meters(p.total) + '.'), p?.end?.note && el('div', 'warn', p.end.name + ': ' + p.end.note), el('div', 'duo', btn('Show stops', 'b s', () => open('route')), btn('Clear route', 'b s', () => setPlan([]))))); }
+    else if (S.quests.some(q => openSteps(q).length)) frag.push(el('p', 'dim', 'Tick the quests for this raid: the map shows the best route past all of them, then out.'));
     S.quests.forEach((q, n) => {
-      const placed = q.steps.some(s => s.spots.length), d = q.steps.reduce((a, s) => s.d >= 0 && !ticked[tickKey(q, s)] ? Math.min(a, s.d) : a, 1e9);
-      const c = el('div', 'q' + (picking?.has(q.id) ? ' pick' : ''), el('div', 'h', el('span', 'no' + (placed ? '' : ' any'), placed ? n + 1 : ''), el('div', '', el('div', 'nm', q.name), el('div', 'dim', q.trader), el('div', 'dim s1', q.steps[0]?.text), d < 1e9 && el('div', 'away', 'about ' + d + ' m away'))));
-      if (picking && placed) { const pickIt = () => { picking.has(q.id) ? picking.delete(q.id) : picking.add(q.id); drawQuests(); }; const r = el('div', 'row green', btn('✓', 'ck' + (picking.has(q.id) ? ' on' : ''), pickIt), 'Do this one this raid'); r.style.marginTop = '8px'; r.onclick = e => { e.stopPropagation(); pickIt(); }; c.append(r); }
+      const placed = q.steps.some(s => s.spots.length), planned = inPlan(q), d = q.steps.reduce((a, s) => s.d >= 0 && !ticked[tickKey(q, s)] ? Math.min(a, s.d) : a, 1e9);
+      const c = el('div', 'q' + (planned ? ' pick' : ''), el('div', 'h', el('span', 'no' + (placed ? '' : ' any'), placed ? n + 1 : ''), el('div', '', el('div', 'nm', q.name), el('div', 'dim', q.trader), el('div', 'dim s1', q.steps[0]?.text), d < 1e9 && el('div', 'away', 'about ' + d + ' m away'))));
+      if (placed) { const r = el('div', 'row' + (planned ? ' green' : ' dim'), btn('✓', 'ck' + (planned ? ' on' : ''), () => togglePlan(q)), 'Do this one this raid'); r.style.marginTop = '8px'; r.title = 'Puts it on your route'; r.onclick = e => { e.stopPropagation(); togglePlan(q); }; c.append(r); }
       const st = el('div', 'st', el('div', 'row', btn('Wiki', 'b s', () => send('wiki', { id: q.id }), 'Opens in your browser'), btn('Quest done', 'b s', () => finish(q), 'Tarkov tells it by itself when you hand a quest in; this is for when it did not')));
       st.firstChild.style.marginBottom = '9px';
       for (const s of q.steps) {
-        const k = tickKey(q, s), r = el('div', 'step' + (ticked[k] ? ' ok' : ''), btn('✓', 'ck' + (ticked[k] ? ' on' : ''), () => { if (ticked[k]) delete ticked[k]; else ticked[k] = 1; saveTicks(); drawQuests(); drawMarks(); drawRoute(); }, 'Done with this step: hides its marks'), el('div', 'tx', s.text, s.needs.length > 0 && el('span', 'nd', 'Bring: ' + s.needs.join(', '))));
-        if (s.spots.length) { const b = el('div'); b.style.cssText = 'display:flex;flex-direction:column;gap:5px'; b.append(btn('Show', 'b s', () => flyTo(near(s.spots))), btn('Route', 'b s', () => { if (S.plan) send('plan', { steps: [] }); toQuest(q, s); })); r.append(b); }
+        const k = tickKey(q, s), r = el('div', 'step' + (ticked[k] ? ' ok' : ''), btn('✓', 'ck' + (ticked[k] ? ' on' : ''), () => { if (ticked[k]) delete ticked[k]; else ticked[k] = 1; saveTicks(); if (S.plan && ticked[k] && S.plan.stops.concat(S.plan.end?.q ? S.plan.end : []).some(x => x.q === q.id && x.t === s.text)) setPlan(planSteps()); drawMarks(); drawPlan(); }, 'Done with this step: hides its marks'), el('div', 'tx', stopNo(q, s) > 0 && el('span', 'stp', 'Stop ' + stopNo(q, s)), s.text, s.needs.length > 0 && el('span', 'nd', 'Bring: ' + s.needs.join(', '))));
+        if (s.spots.length) { const b = el('div'); b.style.cssText = 'display:flex;flex-direction:column;gap:5px'; b.append(btn('Show', 'b s', () => flyTo(near(s.spots))), btn('Route', 'b s', () => { if (S.plan) setPlan([]); toQuest(q, s); }, 'Only the way to this place. Tick the quest for one route past everything')); r.append(b); }
         st.append(r);
       }
       c.append(st); c.firstChild.onclick = () => select(openId === q.id ? null : q.id); frag.push(c); cards.set(q.id, c);
@@ -350,7 +504,7 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
     elsewhere.replaceChildren(); if (!more.length || here.size >= 8) return; elsewhere.append(el('p', 'dim', 'On other maps:')); for (const x of more) { const l = el('div', 'line', el('span', '', x.name)); l.onclick = () => find(x.name); elsewhere.append(l); }
   }
   function findKey(name) { open('find'); $('rKey').value = name; $('rKey').dispatchEvent(new Event('change')); }
-  $('rKey').addEventListener('change', () => { const k = keyFind($('rKey').value); if (!k) { keyNote.textContent = 'No locked door on this map takes that key. Try part of the name, for example 314 or factory.'; return; } keyNote.textContent = me ? 'The way to the door is on the map.' : 'The door is marked. The way appears after a raid screenshot.'; if (S.plan) send('plan', { steps: [] }); to = { kind: 'Key', name: k }; markTo(); layerOn.goal = true; drawGo(); if (goal && !me) flyTo([goal.x, goal.y, goal.z]); });
+  $('rKey').addEventListener('change', () => { const k = keyFind($('rKey').value); if (!k) { keyNote.textContent = 'No locked door on this map takes that key. Try part of the name, for example 314 or factory.'; return; } keyNote.textContent = me ? 'The way to the door is on the map.' : 'The door is marked. The way appears after a raid screenshot.'; if (S.plan) setPlan([]); to = { kind: 'Key', name: k }; markTo(); layerOn.goal = true; drawGo(); if (goal && !me) flyTo([goal.x, goal.y, goal.z]); });
 
   // ==================== wide pages ====================
   let laterAll = false; const laterOf = new Set(); let qText = '', qShow = 'active', stText = '';
@@ -460,13 +614,13 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
       logo.replaceChildren(el('b', '', '3D'), S.current === S.played ? el('i') : '', { regular: 'PvP', pve: 'PvE', pvpseason: 'Seasonal' }[S.current] || S.profile); badge.textContent = S.quests.length; badge.hidden = !S.quests.length;
       if (changed('maps', [S.maps, S.map, S.played])) drawMaps(); if (S.you) place(S.you); else if (you) { you = null; clearWay(); $('rClear').click(); }
       if (changed('quests', [S.quests, S.current, S.played])) drawQuests(); if (changed('marks', [S.current, S.quests.map(q => [q.id, q.steps.map(s => [s.text, [...s.spots].sort()])])])) drawMarks(); if (changed('who', [S.current, S.played]) ) for (const k of [tab, ...pops.keys()]) if (D[k] && (k === 'items' || WIDE.includes(k))) draw[k]();
-      followPlan(); drawRoute(); const f = keep.get('ovFind', ''); if (f) { keep.set('ovFind', ''); find(f); }
+      if (changed('exits', S.exits.map(x => [x.name, x.raid]).sort())) drawExits(); planTour(); followPlan(); drawRoute(); const f = keep.get('ovFind', ''); if (f) { keep.set('ovFind', ''); find(f); }
     }
     else if (kind === 'extra') drawExtra(d); else if (kind === 'found') drawFound(d); else if (kind === 'search') drawSearch(d); else if (kind === 'price') { prices = d; drawItems(); }
     else if (kind.startsWith('icon-')) { for (const f of waiting.get(d) || []) f(); waiting.delete(d); }
     else { D[kind] = d; if (on(kind) || kind === 'settings') draw[kind]?.(); }
   }
-  window.__overlay = { apply, open, find, pop, dock, pops, lookIn, state: () => ({ names: [...document.querySelectorAll('#lbl>*')].filter(d => d.style.display !== 'none').length, rings: typeof placeGrp !== 'undefined' && placeGrp.visible, marks: marks.length, quests: S?.quests.length, you, me, tab, to, plan: S?.plan && S.plan.stops.map(s => s.name + ' ' + s.leg), floor: window.__floorIdx, room: FX.flat ? (FX.flat.b.name || 'building') + ' ' + FX.flat.i : '', route: $('rRes').hidden ? '' : $('rFastD').textContent + ' / ' + $('rSafeD').textContent, hint: wayInfo(), broken: [...document.querySelectorAll('.pic img')].filter(i => i.complete && !i.naturalWidth).length, pics: document.querySelectorAll('.pic img').length }) };
+  window.__overlay = { apply, open, exitMarks: (x, z) => { const l = mk.filter(m => m.layer === 'exfil'); if (x === undefined) return l.filter(m => m.sub !== 'not yours').map(m => m.d.textContent.slice(1)); const n = l.filter(m => Math.hypot(m.v.x - x, m.v.z - z) < 60); return n.length ? n.filter(m => m.sub !== 'not yours').length : -1; }, tour: () => ({ tour, busy: tourBusy, bad: tourBad }), find, pop, dock, pops, lookIn, state: () => ({ names: [...document.querySelectorAll('#lbl>*')].filter(d => d.style.display !== 'none').length, rings: typeof placeGrp !== 'undefined' && placeGrp.visible, marks: marks.length, quests: S?.quests.length, you, me, tab, to, plan: S?.plan && S.plan.stops.map(s => s.name + ' ' + s.leg), floor: window.__floorIdx, room: FX.flat ? (FX.flat.b.name || 'building') + ' ' + FX.flat.i : '', route: $('rRes').hidden ? '' : $('rFastD').textContent + ' / ' + $('rSafeD').textContent, hint: wayInfo(), broken: [...document.querySelectorAll('.pic img')].filter(i => i.complete && !i.naturalWidth).length, pics: document.querySelectorAll('.pic img').length }) };
   host?.addEventListener('message', e => apply(e.data)); turn();
   const start = () => { if (!window.__ready) return setTimeout(start, 100); send('ready'); open(keep.get('ovTab', 'quests')); for (const k of keep.get('ovPops', '').split(',')) if (k) pop(k); }; start();
 }

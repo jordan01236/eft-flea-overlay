@@ -36,6 +36,7 @@ Rows marked **PR** are also in [pull request #1](https://github.com/Mattizzle360
 | Routes and exit distances on foot, a fast way and one with more cover, a Route tab | (this version) | `WalkMap.cs`, `MapWindow.Walk.cs`, `MapWindow.Route.cs`, `tools/build_walk.py` | |
 | The 3D map as the main window, without internet from a folder beside the exe, with all panels around it; the flat map as a choice | (this version) | `Map3DWindow.cs`, `MapWindow.App.cs`, `bridge3d.js` | |
 | `Show` opens the building on the right floor; panels can be made wider or get their own window | (this version) | `bridge3d.js`, `PanelWindow.cs`, `Map3DWindow.cs` | |
+| One route past all ticked quests and out, drawn in full, on his walking data with floors | (this version) | `bridge3d.js`, `MapWindow.Route.cs`, `MapWindow.App.cs` | |
 | A profile reset in Tarkov clears that character's quests, items, stash and hideout | (this version) | `QuestProgress.cs`, `StashStore.cs`, `MapWindow.Hideout.cs` | |
 | What each hideout station needs next and what you have of it | (this version) | `MapWindow.Hideout.cs` | |
 

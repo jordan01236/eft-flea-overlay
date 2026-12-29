@@ -337,9 +337,10 @@ namespace TarkovOverlay
             exits.AddRange(_activeMap.Transits);
             if (here) exits.Sort(delegate(MapExtractPoint a, MapExtractPoint b) { return ExtractDistance(a).CompareTo(ExtractDistance(b)); });
             MapExtractPoint best = here ? ClosestExtract(GetFilteredExtracts()) : null;
+            List<MapExtractPoint> open = RouteExits();
             List<object> list = new List<object>();
             foreach (MapExtractPoint x in exits)
-                list.Add(new { name = x.Name, kind = x.Faction, note = x.Note, hostile = IsHostile(x), raid = HasRaidExtracts() && _raidExtracts.Extracts.Contains(x), p = Page(x.X, x.Y, x.Z), d = here ? Math.Round(ExtractDistance(x)) : -1, best = x == best });
+                list.Add(new { name = x.Name, kind = x.Faction, note = x.Note, hostile = IsHostile(x), raid = HasRaidExtracts() && _raidExtracts.Extracts.Contains(x), p = Page(x.X, x.Y, x.Z), d = here ? Math.Round(ExtractDistance(x)) : -1, best = x == best, open = open.Contains(x) });
             return list;
         }
 
