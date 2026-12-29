@@ -174,7 +174,7 @@ namespace TarkovOverlay
             };
             LoadCatalogAsync(false);
             LoadMapsAsync();
-            if (!_mapWindow.ApplyMapKey()) ShowTrayBalloon("The show / hide key does not work", "Another program or Tarkov uses it. Pick another one in Settings on the map.");
+            foreach (string bad in _mapWindow.ApplyChosenKeys()) ShowTrayBalloon("The " + bad + " does not work", "Another program or Tarkov uses it. Pick another one in Settings on the map.");
             if (!_state.WelcomeSeen) _mapWindow.ShowWelcome();
             if (_showMapOnStart || !_state.WelcomeSeen) _mapWindow.ShowWhenReady();
             if (!_scanner.IsAvailable)
@@ -231,7 +231,7 @@ namespace TarkovOverlay
             if (_scanner != null) _scanner.Dispose();
             if (_mapWindow != null)
             {
-                _mapWindow.ReleaseMapKey();
+                _mapWindow.ReleaseChosenKeys();
                 _mapWindow.Hide();
             }
             if (Application.Current != null)

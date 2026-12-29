@@ -741,6 +741,47 @@ namespace TarkovOverlay
             TriggerLiveFlash();
         }
 
+        // Puts you where you clicked with the middle mouse button. The next screenshot replaces it
+        private void MarkMe(double x, double y, double z, bool showFloor)
+        {
+            _lastLocation = new ScreenshotLocation { FilePath = "", X = x, Y = y, Z = z, TimestampLocal = DateTime.Now, ByHand = true };
+            _liveRaidMapNormalizedName = _activeMap.NormalizedName;
+            if (showFloor) ShowFloorOf(x, y, z);
+            RefreshMapAndLists();
+        }
+
+        private void MarkMeAt(Point at)
+        {
+            MapVisualMeta meta = _activeMap != null ? MapImageService.GetMeta(_activeMap.NormalizedName) : null;
+            if (meta == null || _drawW < 1 || _drawH < 1) return;
+            double u = (at.X - _drawLeft) / _drawW, v = (at.Y - _drawTop) / _drawH;
+            if (u < 0 || v < 0 || u > 1 || v > 1) return;
+            // The way back from the picture to the game: how far one game unit goes in each direction
+            double u0, v0, ux, vx, uz, vz;
+            meta.WorldToImageUV(0, 0, out u0, out v0);
+            meta.WorldToImageUV(1000, 0, out ux, out vx);
+            meta.WorldToImageUV(0, 1000, out uz, out vz);
+            ux -= u0; vx -= v0; uz -= u0; vz -= v0;
+            double det = ux * vz - uz * vx;
+            if (Math.Abs(det) < 1e-12) return;
+            double x = 1000 * ((u - u0) * vz - (v - v0) * uz) / det, z = 1000 * ((v - v0) * ux - (u - u0) * vx) / det;
+            MarkMe(x, HeightNear(x, z), z, false);
+        }
+
+        // The flat map has no heights, so the closest known place on the floor you look at gives it
+        private double HeightNear(double x, double z)
+        {
+            double y = 0, best = double.MaxValue;
+            bool ground = _floor == null || _floor.IsBase;
+            foreach (MapLootGroup g in _activeMap.Loot) foreach (LootPlace p in g.Points)
+            {
+                bool low = p.Floor == null || p.Floor.IsBase;
+                double d = Dist2D(x, z, p.X, p.Z) + (low == ground && (ground || p.Floor == _floor) ? 0 : 10000);
+                if (d < best) { best = d; y = p.Y; }
+            }
+            return y;
+        }
+
         public void TriggerDemoSpawnPin()
         {
             if (_activeMap == null || _activeMap.PmcSpawns.Count == 0) return;
@@ -875,6 +916,12 @@ namespace TarkovOverlay
                 if (_isMapPopoverOpen) CloseMapPopover();
                 _panArmed = true;
                 _panLast = e.GetPosition(_mapCanvas);
+            };
+            _mapCanvas.MouseDown += delegate(object s, MouseButtonEventArgs e)
+            {
+                if (e.ChangedButton != MouseButton.Middle) return;
+                e.Handled = true;
+                MarkMeAt(e.GetPosition(_mapCanvas));
             };
             _mapCanvas.SizeChanged += delegate { QueueRedraw(); };
             _mapCanvas.MouseMove += OnMapMouseMove;
@@ -2468,7 +2515,7 @@ namespace TarkovOverlay
                 _notchThreatText.Foreground = AppleGreenBrush;
             }
 
-            _notchSubLeftText.Text = string.Format("Facing {0} ({1:0}°) · ({2:0}, {3:0})",
+            _notchSubLeftText.Text = _lastLocation.ByHand ? string.Format("Marked by you · ({0:0}, {1:0})", _lastLocation.X, _lastLocation.Z) : string.Format("Facing {0} ({1:0}°) · ({2:0}, {3:0})",
                 compass, bearing, _lastLocation.X, _lastLocation.Z);
             _notchSubLeftText.Foreground = closeThreat ? AppleYellowBrush : AppleGreenBrush;
 
@@ -2476,7 +2523,7 @@ namespace TarkovOverlay
             {
                 zoneLabel = zoneLabel.Substring(0, 27).TrimEnd() + "…";
             }
-            string pingSuffix = _raidTrail.Count == 1 ? " · 1 ping" : string.Format(" · {0} pings", _raidTrail.Count);
+            string pingSuffix = _raidTrail.Count == 0 ? "" : _raidTrail.Count == 1 ? " · 1 ping" : string.Format(" · {0} pings", _raidTrail.Count);
             _notchSubRightText.Text = zoneLabel + pingSuffix;
 
             if (!_isFlashing)
@@ -2567,7 +2614,7 @@ namespace TarkovOverlay
             {
                 double brg = BearingBetween(_activeMap, _lastLocation.X, _lastLocation.Z, x, z);
                 _compactExtractDist.Text = string.Format("{0:0}m {1}", WalkFromMe(x, z), BearingToCardinal(brg));
-                about += " · " + RelativeTurnText(_activeMap.WorldYawToCompassBearing(_lastLocation.WorldYawDeg), brg);
+                about += TurnFromMe(brg);
             }
             _compactExtractSub.Text = about;
         }
@@ -3174,7 +3221,7 @@ namespace TarkovOverlay
                 cone.Points.Add(pYou);
                 cone.Points.Add(new Point(pYou.X + Math.Cos(radCenter - spread) * coneLen, pYou.Y + Math.Sin(radCenter - spread) * coneLen));
                 cone.Points.Add(new Point(pYou.X + Math.Cos(radCenter + spread) * coneLen, pYou.Y + Math.Sin(radCenter + spread) * coneLen));
-                _mapCanvas.Children.Add(cone);
+                if (!_lastLocation.ByHand) _mapCanvas.Children.Add(cone);
 
                 Ellipse outerPulse = new Ellipse
                 {
@@ -4202,7 +4249,6 @@ namespace TarkovOverlay
             bool hasPos = HasLivePositionOnActiveMap();
             List<MapExtractPoint> items = GetFilteredExtracts();
             if (_extractFilter != "scav") items.AddRange(_activeMap.Transits);
-            double myBearing = hasPos ? _activeMap.WorldYawToCompassBearing(_lastLocation.WorldYawDeg) : 0;
 
             if (items.Count == 0)
             {
@@ -4266,11 +4312,11 @@ namespace TarkovOverlay
                 {
                     double dist = ExtractDistance(ex);
                     double brg = BearingBetween(_activeMap, _lastLocation.X, _lastLocation.Z, ex.X, ex.Z);
-                    string turn = RelativeTurnText(myBearing, brg);
+                    string turn = TurnFromMe(brg);
 
                     TextBlock right = new TextBlock
                     {
-                        Text = string.Format("{0:0}m {1} · {2}", dist, BearingToCardinal(brg), turn),
+                        Text = string.Format("{0:0}m {1}{2}", dist, BearingToCardinal(brg), turn),
                         FontSize = 12,
                         FontWeight = FontWeights.SemiBold,
                         Foreground = isSel ? AppleYellowBrush : TextSecondaryBrush,
@@ -4335,7 +4381,6 @@ namespace TarkovOverlay
         private void RebuildTaskList()
         {
             bool hasPos = HasLivePositionOnActiveMap();
-            double myBearing = hasPos ? _activeMap.WorldYawToCompassBearing(_lastLocation.WorldYawDeg) : 0;
             Dictionary<string, int> places = new Dictionary<string, int>();
             List<MapTaskSpot> items = OnePerTask(ListsTasksOf(_activeMap) ? FilterTasks(_activeMap.Tasks) : new List<MapTaskSpot>(), places);
             bool grouped = !TasksOfAllMaps;
@@ -4511,11 +4556,11 @@ namespace TarkovOverlay
                 {
                     double dist = Dist2D(_lastLocation.X, _lastLocation.Z, ts.X, ts.Z);
                     double brg = BearingBetween(_activeMap, _lastLocation.X, _lastLocation.Z, ts.X, ts.Z);
-                    string turn = RelativeTurnText(myBearing, brg);
+                    string turn = TurnFromMe(brg);
 
                     TextBlock distText = new TextBlock
                     {
-                        Text = string.Format("{0:0}m {1} · {2}", dist, BearingToCardinal(brg), turn),
+                        Text = string.Format("{0:0}m {1}{2}", dist, BearingToCardinal(brg), turn),
                         FontSize = 11.5,
                         FontWeight = FontWeights.SemiBold,
                         Foreground = isSel ? accent : TextSecondaryBrush,
@@ -4653,6 +4698,12 @@ namespace TarkovOverlay
             string[] dirs = new string[] { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
             int idx = (int)Math.Round(deg / 45.0) % 8;
             return dirs[idx];
+        }
+
+        // Empty when you marked your place yourself, because then the direction you face is not known
+        private string TurnFromMe(double targetDeg)
+        {
+            return _lastLocation.ByHand ? "" : " · " + RelativeTurnText(_activeMap.WorldYawToCompassBearing(_lastLocation.WorldYawDeg), targetDeg);
         }
 
         private static string RelativeTurnText(double facingDeg, double targetDeg)

@@ -155,6 +155,7 @@ namespace TarkovOverlay
             _map3D.Send("extra", ExtraState());
             List<string> wants = new List<string>(_want.Split(',')); // More than one when a panel has its own window
             if (wants.Contains("items")) _map3D.Send("items", ItemsState());
+            if (wants.Contains("bring")) _map3D.Send("bring", BringState());
             if (wants.Contains("hideout")) _map3D.Send("hideout", HideoutState());
             if (wants.Contains("stash")) _map3D.Send("stash", StashState());
             if (wants.Contains("allquests")) _map3D.Send("allquests", AllQuestsState());
@@ -189,7 +190,14 @@ namespace TarkovOverlay
             else if (what == "look" && (id == "regular" || id == "pve" || id == "pvpseason")) Quests.Look(id);
             else if ((what == "done" || what == "active" || what == "open") && _activeMap.Quests.ContainsKey(id)) Quests.SetByHand(id, what);
             else if (what == "want") { _want = id; Sync3D(); }
+            else if (what == "bringmap")
+            {
+                _bringMap = id;
+                _bringMapFrom = _activeMap.NormalizedName;
+                Sync3D();
+            }
             else if (what == "plan") SetPlan(e);
+            else if (what == "here") HereFromPage(e);
             else if (what == "have")
             {
                 List<QuestItemNeed> needs;
@@ -216,6 +224,26 @@ namespace TarkovOverlay
             else if (what == "stash") StashAsked(Str(e, "act"), id, Str(e, "value"));
         }
 
+        // A middle click on the 3D map; without a place it takes the mark away
+        private void HereFromPage(JsonElement e)
+        {
+            double x, y, z;
+            if (Str(e, "map") != _activeMap.NormalizedName) return; // Clicked while the map was changing
+            if (Real(e, "x", out x) && Real(e, "y", out y) && Real(e, "z", out z)) MarkMe(-x, y, z, true);
+            else if (_lastLocation != null && _lastLocation.ByHand)
+            {
+                _lastLocation = null;
+                RefreshMapAndLists();
+            }
+        }
+
+        private static bool Real(JsonElement e, string name, out double n)
+        {
+            JsonElement v;
+            n = 0;
+            return e.TryGetProperty(name, out v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out n) && Math.Abs(n) < 100000;
+        }
+
         private async void SendIcon(string id)
         {
             if (await LoadIcon(id) != null || File.Exists(Path.Combine(IconFolder, Path.GetFileName(id) + ".webp"))) { if (_map3D != null) _map3D.Send("icon-" + id, id); }
@@ -236,7 +264,7 @@ namespace TarkovOverlay
             else if (code == "PrintScreen") code = "Snapshot";
             else if (code == "Backspace") code = "Back";
             if (!Enum.TryParse(code, out key)) return;
-            if (_waitingForMapKey) TakeMapKey(key);
+            if (_waitingChosen != null) TakeChosenKey(key);
             else if (_waitingForKey) TakeScreenshotKey(key);
         }
 
@@ -323,7 +351,7 @@ namespace TarkovOverlay
                 quests.Add(new { id = list[0].QuestId, name = list[0].TaskName, trader = _activeMap.Quests.TryGetValue(list[0].QuestId, out q) ? q.Trader ?? "" : "", steps = steps });
             }
             object you = null;
-            if (here) you = new { x = -_lastLocation.X, y = _lastLocation.Y, z = _lastLocation.Z, yaw = -_lastLocation.WorldYawDeg, t = _lastLocation.FilePath + _lastLocation.TimestampLocal.Ticks, at = _lastLocation.TimestampLocal.ToString("HH:mm:ss") };
+            if (here) you = new { x = -_lastLocation.X, y = _lastLocation.Y, z = _lastLocation.Z, yaw = -_lastLocation.WorldYawDeg, hand = _lastLocation.ByHand, t = _lastLocation.FilePath + _lastLocation.TimestampLocal.Ticks, at = _lastLocation.TimestampLocal.ToString("HH:mm:ss") };
             return new
             {
                 profile = Quests.ProfileLabel, since = Quests.Since, current = Quests.Current.StartsWith("pvpseason") ? "pvpseason" : Quests.Current, played = Quests.Played.StartsWith("pvpseason") ? "pvpseason" : Quests.Played,
@@ -372,7 +400,7 @@ namespace TarkovOverlay
             // The character is chosen above the quests, where its quests change with it. The step of Getting started is the same as the row "Screenshot key"
             foreach (SettingRow r in _settingRows)
                 if (r.Name != "Character" && r.Name != "Remember map buttons" && !r.Name.StartsWith("3.")) rows.Add(new { name = r.Name, kind = r.Kind, about = r.About().Trim(), value = r.Value(), options = r.Options });
-            return new { rows = rows, waiting = _waitingForKey || _waitingForMapKey, welcome = _welcomeOpen };
+            return new { rows = rows, waiting = _waitingForKey || _waitingChosen != null, welcome = _welcomeOpen };
         }
 
         private object AllQuestsState()
@@ -391,6 +419,69 @@ namespace TarkovOverlay
                 List<string> on;
                 return (object)new { id = q.Id, name = q.Name, trader = q.Trader ?? "", level = q.MinLevel, side = q.Side ?? "", status = Quests.StatusOf(q.Id), maps = maps.TryGetValue(q.Id, out on) ? string.Join(", ", on) : "" };
             });
+        }
+
+        // ==================== WHAT TO BRING ====================
+
+        private string _bringMap = "", _bringMapFrom = ""; // The map picked in that list, and the one that was shown then
+
+        private object BringState()
+        {
+            RefreshItemPrices(); // Its pictures
+            // A map picked there counts until another map is opened
+            TarkovMapData map = _bringMapFrom == _activeMap.NormalizedName ? FindMapByNorm(_bringMap) ?? _activeMap : _activeMap;
+            Dictionary<string, int> stash = StashCounts(false);
+            List<string> order = new List<string>();
+            Dictionary<string, List<MapTaskSpot>> byQuest = new Dictionary<string, List<MapTaskSpot>>();
+            HashSet<string> here = new HashSet<string>();
+            List<MapTaskSpot> all = new List<MapTaskSpot>(map.Tasks);
+            all.AddRange(map.AnyMapTasks);
+            foreach (MapTaskSpot t in all)
+            {
+                if (t.Optional || Quests.StatusOf(t.QuestId) != "active") continue;
+                if (!byQuest.ContainsKey(t.QuestId))
+                {
+                    byQuest[t.QuestId] = new List<MapTaskSpot>();
+                    order.Add(t.QuestId);
+                }
+                byQuest[t.QuestId].Add(t);
+                if (!map.AnyMapTasks.Contains(t)) here.Add(t.QuestId);
+            }
+            order.Sort(delegate(string a, string b) { return string.Compare(byQuest[a][0].TaskName, byQuest[b][0].TaskName, StringComparison.OrdinalIgnoreCase); });
+            List<object> quests = new List<object>();
+            foreach (string id in order)
+            {
+                QuestInfo q;
+                map.Quests.TryGetValue(id, out q);
+                HashSet<string> seen = new HashSet<string>(), counted = new HashSet<string>();
+                List<object> steps = new List<object>();
+                foreach (MapTaskSpot t in byQuest[id])
+                {
+                    if (!seen.Add(t.ObjectiveText)) continue; // One step with several places
+                    List<object> needs = new List<object>();
+                    foreach (MapTaskSpot same in byQuest[id]) if (same.ObjectiveText == t.ObjectiveText) foreach (BringItem b in same.Bring)
+                    {
+                        List<string> ids = new List<string>(b.Ids);
+                        ids.Sort(StringComparer.Ordinal);
+                        string key = b.Kind + ":" + (ids.Count > 0 ? string.Join(",", ids) : b.Names[0]);
+                        if (!counted.Add(b.Step + key)) continue;
+                        int have = 0, n;
+                        List<string> mine = new List<string>();
+                        foreach (string item in b.Ids) if (stash.TryGetValue(item, out n) && n > 0)
+                        {
+                            have += n;
+                            FleaItemResult known = ItemById(item);
+                            if (known != null) mine.Add(known.Name);
+                        }
+                        // Also what was marked by hand under Items
+                        if (q != null && b.Ids.Count > 0) foreach (QuestItemNeed need in q.Items) if (need.Kind == (b.Kind == "key" ? "key" : "place") && need.ItemIds.Exists(b.Ids.Contains)) have = Math.Max(have, Quests.HaveOf(need));
+                        needs.Add(new { key = key, kind = b.Kind, names = b.Names, icon = b.Ids.Count > 0 ? b.Ids[0] : "", n = b.Count, have = have, mine = mine });
+                    }
+                    steps.Add(new { text = t.ObjectiveText, needs = needs });
+                }
+                quests.Add(new { id = id, name = byQuest[id][0].TaskName, trader = q != null ? q.Trader ?? "" : "", here = here.Contains(id), steps = steps });
+            }
+            return new { map = map.NormalizedName, name = map.Name, quests = quests, stash = _stash.Of(Quests.Current).UpdatedUtc.HasValue };
         }
 
         // ==================== ITEMS YOU NEED ====================

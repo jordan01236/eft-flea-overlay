@@ -101,8 +101,19 @@ namespace TarkovOverlay
         public double Z { get; set; }
     }
 
+    // One thing to have with you for a step: any one of Ids will do
+    public class BringItem
+    {
+        public string Step { get; set; } // The step it is for
+        public string Kind { get; set; } // "key", "item", "weapon", "gear", "part", "quest" (a quest item) or "exit" (what an extract asks for)
+        public List<string> Ids { get; set; }
+        public List<string> Names { get; set; }
+        public int Count { get; set; }
+    }
+
     public class MapTaskSpot
     {
+        public List<BringItem> Bring { get; set; } // The same as Needs, with the items themselves
         public string QuestId { get; set; }
         public string TaskName { get; set; }
         public string ObjectiveText { get; set; }
@@ -121,6 +132,7 @@ namespace TarkovOverlay
         {
             Outline = new List<WorldPoint2D>();
             Needs = new List<string>();
+            Bring = new List<BringItem>();
             Places = new List<double[]>();
         }
 
@@ -932,6 +944,7 @@ namespace TarkovOverlay
                     }
 
                     List<string> needs = NeedsOf(obj, itemsEn, qItemName);
+                    List<BringItem> bring = BringOf(obj, itemsEn, qItemName);
                     string kind = "visit";
                     if (string.Equals(objType, "findQuestItem", StringComparison.OrdinalIgnoreCase) || !string.IsNullOrEmpty(qItemName))
                         kind = "quest_item";
@@ -981,6 +994,7 @@ namespace TarkovOverlay
                                 QuestItemName = qItemName ?? "",
                                 Optional = optional,
                                 Needs = needs,
+                                Bring = bring,
                                 Kind = "quest_item",
                                 X = cx,
                                 Y = cy,
@@ -1030,6 +1044,7 @@ namespace TarkovOverlay
                                 QuestItemName = qItemName ?? "",
                                 Optional = optional,
                                 Needs = needs,
+                                Bring = bring,
                                 Kind = kind,
                                 X = cx,
                                 Y = cy,
@@ -1077,6 +1092,50 @@ namespace TarkovOverlay
             return needs;
         }
 
+        // The same with the items themselves, for the list of what to bring
+        private static List<BringItem> BringOf(Dictionary<string, object> obj, Dictionary<string, string> itemsEn, string questItem)
+        {
+            List<BringItem> bring = new List<BringItem>();
+            string type = GetString(obj, "type"), marker = GetString(obj, "markerItem"), step = GetString(obj, "id");
+            foreach (object group in GetList(obj, "requiredKeys")) AddBring(bring, step, "key", group, 1, itemsEn);
+            if (!string.IsNullOrEmpty(marker)) AddBring(bring, step, "item", marker, 1, itemsEn);
+            if (type == "plantItem") AddBring(bring, step, "item", GetList(obj, "items"), Math.Max(1, (int)GetDouble(obj, "count")), itemsEn);
+            if (type == "useItem") AddBring(bring, step, "item", GetList(obj, "useAny"), 1, itemsEn);
+            if (type == "plantQuestItem") bring.Add(new BringItem { Step = step, Kind = "quest", Ids = new List<string>(), Names = new List<string> { string.IsNullOrEmpty(questItem) ? "A quest item" : questItem }, Count = 1 });
+            AddBring(bring, step, "weapon", GetList(obj, "usingWeapon"), 1, itemsEn);
+            // Several groups: one of them is enough. A single group: everything in it
+            foreach (string[] kind in new string[][] { new string[] { "wearing", "gear" }, new string[] { "usingWeaponMods", "part" } })
+            {
+                ArrayList groups = GetList(obj, kind[0]);
+                if (groups.Count == 1 && groups[0] is ArrayList && kind[1] == "gear") foreach (object one in (ArrayList)groups[0]) AddBring(bring, step, kind[1], one, 1, itemsEn);
+                else AddBring(bring, step, kind[1], groups, 1, itemsEn);
+            }
+            return bring;
+        }
+
+        private static void AddBring(List<BringItem> bring, string step, string kind, object items, int count, Dictionary<string, string> itemsEn)
+        {
+            BringItem b = new BringItem { Step = step, Kind = kind, Ids = new List<string>(), Names = new List<string>(), Count = count };
+            AddBringIds(items, b.Ids);
+            if (b.Ids.Count == 0) return;
+            foreach (string id in b.Ids)
+            {
+                string name = ResolveEn(itemsEn, id + " Name", "");
+                if (name.Length > 0 && !b.Names.Contains(name)) b.Names.Add(name);
+            }
+            if (b.Names.Count == 0) b.Names.Add(kind == "key" ? "A key" : "An item");
+            bring.Add(b);
+        }
+
+        // Items come as an id, as {id, name}, or as lists of those
+        private static void AddBringIds(object items, List<string> ids)
+        {
+            string id = items as string;
+            if (items is Dictionary<string, object>) id = GetString((Dictionary<string, object>)items, "id");
+            if (items is ArrayList) foreach (object o in (ArrayList)items) AddBringIds(o, ids);
+            else if (!string.IsNullOrEmpty(id) && !ids.Contains(id)) ids.Add(id);
+        }
+
         private static void AddNeed(List<string> needs, ArrayList list, Dictionary<string, string> itemsEn, string otherwise, int count)
         {
             if (list.Count == 0) return;
@@ -1105,6 +1164,7 @@ namespace TarkovOverlay
                     Dictionary<string, object> obj = raw as Dictionary<string, object>;
                     if (obj == null || IsOptional(obj) || !steps.Contains(ResolveEn(ten, GetString(obj, "description"), ""))) continue;
                     foreach (string need in NeedsOf(obj, itemsEn, "")) if (!spot.Needs.Contains(need)) spot.Needs.Add(need);
+                    spot.Bring.AddRange(BringOf(obj, itemsEn, ""));
                 }
             }
         }
@@ -1122,8 +1182,13 @@ namespace TarkovOverlay
                     MapExtractPoint ex = map.Extracts.Find(delegate(MapExtractPoint e) { return string.Equals(e.GameName, exit, StringComparison.OrdinalIgnoreCase); });
                     if (ex == null) continue;
                     List<string> needs = NeedsOf(obj, itemsEn, "");
-                    if (!string.IsNullOrEmpty(ex.Note)) needs.Add(ex.Note);
-                    map.Tasks.Add(new MapTaskSpot { QuestId = id, TaskName = taskName, ObjectiveText = ResolveEn(ten, GetString(obj, "description"), ""), QuestItemName = "", Kind = "extract", Optional = IsOptional(obj), Needs = needs, X = ex.X, Y = ex.Y, Z = ex.Z });
+                    List<BringItem> bring = BringOf(obj, itemsEn, "");
+                    if (!string.IsNullOrEmpty(ex.Note))
+                    {
+                        needs.Add(ex.Note);
+                        bring.Add(new BringItem { Step = GetString(obj, "id"), Kind = "exit", Ids = new List<string>(), Names = new List<string> { ex.Name + ": " + ex.Note }, Count = 1 });
+                    }
+                    map.Tasks.Add(new MapTaskSpot { QuestId = id, TaskName = taskName, ObjectiveText = ResolveEn(ten, GetString(obj, "description"), ""), QuestItemName = "", Kind = "extract", Optional = IsOptional(obj), Needs = needs, Bring = bring, X = ex.X, Y = ex.Y, Z = ex.Z });
                 }
             }
         }

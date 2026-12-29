@@ -49,7 +49,7 @@ namespace TarkovOverlay
             AddChoice(rows, "Character", new string[] { "PvP", "Season", "PvE" }, delegate { return _state.GameMode == GameModes.Season ? "Season" : _state.GameMode == "pve" ? "PvE" : "PvP"; },
                 delegate(string v) { Command("mode:" + (v == "Season" ? GameModes.Season : v == "PvE" ? "pve" : "regular")); });
             AddScreenshotKey(rows, "Screenshot key");
-            AddMapKey(rows);
+            AddChosenKeys(rows);
             AddSwitch(rows, "Delete raid screenshots", "After they are read. Ones taken in the menus, such as your stash, are kept", delegate { return _state.AutoDeleteScreenshots; }, delegate
             {
                 _state.AutoDeleteScreenshots = !_state.AutoDeleteScreenshots;
@@ -154,7 +154,7 @@ namespace TarkovOverlay
                 if (_waitingForKey) StopWaitingForKey(null, false);
                 else
                 {
-                    if (_waitingForMapKey) StopWaitingForMapKey(null, false);
+                    if (_waitingChosen != null) StopWaitingForChosenKey(null, false);
                     StartWaitingForKey();
                 }
             };
@@ -207,9 +207,9 @@ namespace TarkovOverlay
         private void OnNewScreenshotKey(object sender, KeyEventArgs e)
         {
             e.Handled = true;
-            if (_waitingForMapKey)
+            if (_waitingChosen != null)
             {
-                TakeMapKey(e.Key == Key.System ? e.SystemKey : e.Key);
+                TakeChosenKey(e.Key == Key.System ? e.SystemKey : e.Key);
                 return;
             }
             TakeScreenshotKey(e.Key == Key.System ? e.SystemKey : e.Key); // F10 arrives as a system key
@@ -224,104 +224,158 @@ namespace TarkovOverlay
             }
             string name = ScreenshotKey.NameOf(key);
             if (name == null) return; // Keep waiting: the text says which keys can be used
-            string problem = name == _state.MapKeyName ? ScreenshotKey.Label(name) + " already shows and hides the map. Press another key" : ScreenshotKey.Change(name);
+            ChosenKey taken = Array.Find(ChosenKeys(), delegate(ChosenKey o) { return o.Get() == name; });
+            string problem = taken != null ? ScreenshotKey.Label(name) + " already " + taken.Does + ". Press another key" : ScreenshotKey.Change(name);
             StopWaitingForKey(problem ?? "Changed to " + ScreenshotKey.Label(name) + ". Tarkov uses it from the next start", problem != null);
         }
 
-        // ---------- The key that shows and hides the map ----------
+        // ---------- The keys that work from inside the game ----------
 
-        private ShowHideKey _mapKey;
-        private bool _waitingForMapKey;
-        private string _mapKeyMessage;
-        private bool _mapKeyMessageIsError;
+        private class ChosenKey
+        {
+            public string Title, None, Does; // Does: "shows and hides the map"
+            public Func<string> Get;
+            public Action<string> Save;
+            public Action Pressed;
+            public ShowHideKey Key;
+            public string Message;
+            public bool IsError;
+        }
 
-        private void AddMapKey(StackPanel rows)
+        private ChosenKey[] _chosenKeys;
+        private ChosenKey _waitingChosen; // The one that waits for a key press
+
+        private ChosenKey[] ChosenKeys()
+        {
+            if (_chosenKeys == null) _chosenKeys = new ChosenKey[]
+            {
+                new ChosenKey { Title = "Show / hide key", None = "None. A key that shows and hides this map from inside the game", Does = "shows and hides the map", Pressed = ToggleVisible,
+                    Get = delegate { return _state.MapKeyName; }, Save = delegate(string v) { _state.MapKeyName = v; } },
+                new ChosenKey { Title = "Done key", None = "None. A key that ticks off your next stop from inside the game, while the 3D map is open", Does = "ticks off your next stop", Pressed = DonePressed,
+                    Get = delegate { return _state.DoneKeyName; }, Save = delegate(string v) { _state.DoneKeyName = v; } }
+            };
+            return _chosenKeys;
+        }
+
+        private void DonePressed()
+        {
+            if (Is3D && _map3D != null && _map3D.IsVisible) _map3D.Send("donekey", "");
+        }
+
+        private void AddChosenKeys(StackPanel rows)
+        {
+            foreach (ChosenKey k in ChosenKeys()) AddChosenKey(rows, k);
+        }
+
+        private void AddChosenKey(StackPanel rows, ChosenKey k)
         {
             Button b = CreateFilterButton("Change");
-            b.Tag = "Show / hide key";
+            b.Tag = k.Title;
             b.VerticalAlignment = VerticalAlignment.Center;
             b.Click += delegate
             {
-                if (_waitingForMapKey) StopWaitingForMapKey(null, false);
-                else StartWaitingForMapKey();
+                if (_waitingChosen == k) StopWaitingForChosenKey(null, false);
+                else StartWaitingForChosenKey(k);
             };
-            DockPanel row = AddSettingsRow(rows, "Show / hide key", " ", b);
+            DockPanel row = AddSettingsRow(rows, k.Title, " ", b);
             TextBlock about = (TextBlock)((StackPanel)row.Children[1]).Children[1];
-            _settingRows.Add(new SettingRow { Name = "Show / hide key", Kind = "key", About = delegate { return about.Text; }, Value = delegate { return _waitingForMapKey ? "wait" : ""; }, Set = delegate { b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); } });
+            _settingRows.Add(new SettingRow { Name = k.Title, Kind = "key", About = delegate { return about.Text; }, Value = delegate { return _waitingChosen == k ? "wait" : ""; }, Set = delegate { b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); } });
             _settingsRefresh.Add(delegate
             {
-                b.Content = _waitingForMapKey ? "Cancel" : "Change";
+                bool waiting = _waitingChosen == k;
+                b.Content = waiting ? "Cancel" : "Change";
                 SetPicked(b, true);
-                about.Text = _waitingForMapKey ? "Press F1 to F12, Insert, Pause, Scroll Lock or a numpad digit. Backspace for no key"
-                    : _mapKeyMessage ?? (string.IsNullOrEmpty(_state.MapKeyName) ? "None. A key that shows and hides this map from inside the game"
-                    : "Now " + ScreenshotKey.Label(_state.MapKeyName) + ". Other programs do not get this key while the overlay runs");
-                about.Foreground = _waitingForMapKey ? AppleYellowBrush : _mapKeyMessage == null ? TextSecondaryBrush : _mapKeyMessageIsError ? AppleRedBrush : AppleGreenBrush;
+                about.Text = waiting ? "Press F1 to F12, Insert, Pause, Scroll Lock or a numpad digit. Backspace for no key"
+                    : k.Message ?? (string.IsNullOrEmpty(k.Get()) ? k.None : "Now " + ScreenshotKey.Label(k.Get()) + ". Other programs do not get this key while the overlay runs");
+                about.Foreground = waiting ? AppleYellowBrush : k.Message == null ? TextSecondaryBrush : k.IsError ? AppleRedBrush : AppleGreenBrush;
             });
         }
 
         // At the start, and after a change. False when another program has the key
-        public bool ApplyMapKey()
+        private bool ApplyChosenKey(ChosenKey k)
         {
-            if (_mapKey == null)
+            string name = k.Get();
+            if (k.Key == null)
             {
-                if (string.IsNullOrEmpty(_state.MapKeyName)) return true;
-                _mapKey = new ShowHideKey(ToggleVisible);
+                if (string.IsNullOrEmpty(name)) return true;
+                k.Key = new ShowHideKey(k.Pressed);
             }
             // Never take the screenshot key away from Tarkov
-            bool clash = !string.IsNullOrEmpty(_state.MapKeyName) && ScreenshotKey.Current() == _state.MapKeyName;
-            bool ok = _mapKey.Set(clash ? null : _state.MapKeyName) && !clash;
-            _mapKeyMessage = ok ? null : ScreenshotKey.Label(_state.MapKeyName) + (clash ? " is Tarkov's screenshot key, so it does not work here. Pick another one" : " is taken by another program. Pick another one");
-            _mapKeyMessageIsError = !ok;
+            bool clash = !string.IsNullOrEmpty(name) && ScreenshotKey.Current() == name;
+            bool ok = k.Key.Set(clash ? null : name) && !clash;
+            k.Message = ok ? null : ScreenshotKey.Label(name) + (clash ? " is Tarkov's screenshot key, so it does not work here. Pick another one" : " is taken by another program. Pick another one");
+            k.IsError = !ok;
             return ok;
         }
 
-        public void ReleaseMapKey()
+        // The names of the keys that do not work
+        public List<string> ApplyChosenKeys()
         {
-            if (_mapKey != null) _mapKey.Dispose();
-            _mapKey = null;
+            List<string> bad = new List<string>();
+            foreach (ChosenKey k in ChosenKeys()) if (!ApplyChosenKey(k)) bad.Add(k.Title.ToLowerInvariant());
+            return bad;
         }
 
-        private void StartWaitingForMapKey()
+        public void ReleaseChosenKeys()
+        {
+            foreach (ChosenKey k in ChosenKeys())
+            {
+                if (k.Key != null) k.Key.Dispose();
+                k.Key = null;
+            }
+        }
+
+        private void StartWaitingForChosenKey(ChosenKey k)
         {
             if (_waitingForKey) StopWaitingForKey(null, false);
-            _waitingForMapKey = true;
-            _mapKeyMessage = null;
-            if (_mapKey != null) _mapKey.Set(null); // Otherwise pressing the present key would hide the map
+            if (_waitingChosen != null) StopWaitingForChosenKey(null, false);
+            _waitingChosen = k;
+            k.Message = null;
+            k.IsError = false;
+            foreach (ChosenKey other in ChosenKeys()) if (other.Key != null) other.Key.Set(null); // Otherwise pressing a present key would do its work
             if (IsVisible) { Activate(); Focus(); }
             PreviewKeyDown -= OnNewScreenshotKey;
             PreviewKeyDown += OnNewScreenshotKey;
             RefreshSettings();
         }
 
-        private void StopWaitingForMapKey(string message, bool isError)
+        private void StopWaitingForChosenKey(string message, bool isError)
         {
-            _waitingForMapKey = false;
+            ChosenKey k = _waitingChosen;
+            _waitingChosen = null;
             PreviewKeyDown -= OnNewScreenshotKey;
-            if (ApplyMapKey())
+            ApplyChosenKeys();
+            if (!k.IsError)
             {
-                _mapKeyMessage = message;
-                _mapKeyMessageIsError = isError;
+                k.Message = message;
+                k.IsError = isError;
             }
             RefreshSettings();
         }
 
-        private void TakeMapKey(Key key)
+        private void TakeChosenKey(Key key)
         {
             if (key == Key.Escape)
             {
-                StopWaitingForMapKey(null, false);
+                StopWaitingForChosenKey(null, false);
                 return;
             }
             string name = key == Key.Back ? "" : ScreenshotKey.NameOf(key);
             if (name == null) return;
-            if (name != "" && ScreenshotKey.UsedByTarkov(name))
+            ChosenKey taken = name == "" ? null : Array.Find(ChosenKeys(), delegate(ChosenKey o) { return o != _waitingChosen && o.Get() == name; });
+            if (taken != null)
             {
-                StopWaitingForMapKey(ScreenshotKey.Label(name) + " already does something in Tarkov. Pick another one", true);
+                StopWaitingForChosenKey(ScreenshotKey.Label(name) + " already " + taken.Does + ". Pick another one", true);
                 return;
             }
-            _state.MapKeyName = name;
+            if (name != "" && ScreenshotKey.UsedByTarkov(name))
+            {
+                StopWaitingForChosenKey(ScreenshotKey.Label(name) + " already does something in Tarkov. Pick another one", true);
+                return;
+            }
+            _waitingChosen.Save(name);
             StateStore.Save(_state);
-            StopWaitingForMapKey(name == "" ? "No key" : ScreenshotKey.Label(name) + " now shows and hides the map", false);
+            StopWaitingForChosenKey(name == "" ? "No key" : ScreenshotKey.Label(name) + " now " + _waitingChosen.Does, false);
         }
 
         // ---------- First start ----------
@@ -417,7 +471,7 @@ namespace TarkovOverlay
         {
             if (_settingsPanel == null || _settingsPanel.Visibility != Visibility.Visible) return;
             if (_waitingForKey) StopWaitingForKey(null, false);
-            if (_waitingForMapKey) StopWaitingForMapKey(null, false);
+            if (_waitingChosen != null) StopWaitingForChosenKey(null, false);
             _settingsPanel.Visibility = Visibility.Collapsed;
             if (!_isMapPopoverOpen) _popoverBackdrop.Visibility = Visibility.Collapsed;
         }

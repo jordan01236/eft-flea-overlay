@@ -89,6 +89,7 @@ With [The 3D map files](https://tarkovmapss.com/eft/) in a folder named `3d-maps
 
 - `Maps`: every map with the number of active quests you have there. The map follows Tarkov when a raid loads.
 - `Quests`: your active quests for the map, numbered as on the map. `Show` flies to a step and opens the building on the right floor when it is indoors (`Close the building` or `Outside` puts the roof back), `Route` draws the way to that one place, the box hides a step you have done. Tick `Do this one this raid` on one or more quests and the map shows the best route past all of their places and then out (see below). `All quests` lists and corrects every quest. Quests are read from Tarkov's logs. When you reset your profile in Tarkov, the quests, items, stash and hideout of that character start over by themselves.
+- `Bring`: pick the map you are going to and see what to pack for your active quests there: keys, markers, items to leave behind, weapons and gear. It checks them against your stash screenshots, and lists each quest with what it needs. Steps you ticked off are left out. Picking a map here does not change the map you are looking at.
 - `Items`: everything your quests and hideout still need, with `Needed now` first. Click a name to see what it is for. What is in your stash screenshots is counted by itself. The search also shows prices.
 - `Route`: the stops of your route in order, the way to the nearest quest, the way out, and the exits by distance on foot. While you have a route, click an exit to end it there.
 - `Find`: every place an item can be with its odds, the best maps for it, and the way to a key room.
@@ -100,7 +101,15 @@ Drag the right edge of a panel to make it wider; double-click the edge for the n
 
 **Best route.** The order of the stops is worked out from your last raid screenshot past every step with a place on the map, and it picks the exit that suits it. Before the raid it starts at the best first stop. It uses the walking data, with floors and stairs, on all ten maps. White numbers are the stops, and one line leads from you past all of them to the exit, brightest up to the next stop. `Safer` in the Route panel takes a way with more cover to the next stop instead of the fastest. `Done` goes on to the next stop, and a new screenshot works the order out again. Up to 12 stops it is always the shortest order, beyond that a very good one. When a step can be done at any of several places, one of them is on the route. On Reserve every exit needs something, and the panel says what.
 
-A raid screenshot puts you on the map with the direction you face. Once this raid's extract list was read, the map shows only the extracts on it, plus transits and secret exits, which are never on that list. The marks on steps are the overlay's own and are not sent to Tarkov.
+A raid screenshot puts you on the map with the direction you face. Without one, click the middle mouse button on the map where you are: distances and routes start there, without a direction, until the next screenshot. To mark a place indoors, open that floor first. Holding the button and moving still zooms the 3D map. `Remove my marker` in the Route panel takes the mark away. The flat map has the same click.
+
+**Loot along the route.** While you have a route, good loot at most 25 m off it on foot is added as a short side line with its picture, up to 10 places and about a fifth of the route's length. Low odds (from before Tarkov 1.0) are left out, and so is loot behind a locked door on the list. `✕` beside a place in the Route panel leaves it out, and places you passed do not come back until the next raid. The switch `Loot along the route` turns it off. It does not go beside the `Safer` way to the next stop.
+
+The `Legend` at the bottom left of the 3D map explains the marks and lines that are in view at that moment. Click it to fold it away.
+
+`Loot near you` (under `Layers`, on by default) shows the loot spots within 60 m of you and near your height, also while the loot layer is off. It shows the kinds picked in that layer, which are remembered; `Good loot only` picks safes, weapon boxes, gun racks, PCs, medical, ammo, supply crates and stashes at once; each kind has its own picture, square for containers and round for loose loot. Point at a mark to see what it is. The marks appear when you are zoomed in, as after a screenshot. They are places where loot can be, not what is there in your raid.
+
+Once this raid's extract list was read, the map shows only the extracts on it, plus transits and secret exits, which are never on that list. The marks on steps are the overlay's own and are not sent to Tarkov.
 
 The flat map is still there: `Use the 2D map` under `Maps`. It also opens by itself for The Labyrinth, Terminal and Icebreaker, which have no 3D map yet. When he makes one, put it in `3d-maps/eft/labyrinth`, `terminal` or `icebreaker` and it is found by itself. His files are not part of this program or its download. Without them the program uses the flat map, and `Open 3D map` shows his website.
 
@@ -168,12 +177,13 @@ With `Delete raid screenshots` on (under Settings), new raid screenshots (the on
 
 ## Controls
 
-The overlay has no keys of its own unless you pick one, so none can get in the way of the game. `Settings` > `Show / hide key` sets a key, such as `F11`, that shows and hides the map from inside the game; other programs do not get that key while the overlay runs. Tarkov's own screenshot key can be changed under `Settings` > `Screenshot key`.
+The overlay has no keys of its own unless you pick one, so none can get in the way of the game. `Settings` > `Show / hide key` sets a key, such as `F11`, that shows and hides the map from inside the game; other programs do not get that key while the overlay runs. `Settings` > `Done key` sets a key that ticks off your next stop and moves the route on, while the 3D map is open; `Undo` in the message on the map takes it back. Tarkov's own screenshot key can be changed under `Settings` > `Screenshot key`.
 
 | Control | Action |
 |---|---|
 | **Your screenshot key** | Drop live directional spawn pin & pop up Spawn/Extract Map on **Monitor 2** |
 | **Mouse wheel** or **`+` / `−`** | Zoom the map, up to 8x. The number between them returns to the whole map |
+| **Middle click on the map** | Mark where you are, without a screenshot |
 | **Drag the map** | Move around while zoomed in. Drag the title in the top middle to move the window |
 | **`Me`** | Zoom to your last position, from any zoom level. This also happens by itself after each raid screenshot. Grey while your position is not known |
 | **Drag an edge or corner** | Resize the map window; the size is remembered. Double-click an edge for automatic size |

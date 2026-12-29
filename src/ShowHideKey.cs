@@ -5,7 +5,7 @@ using System.Windows.Interop;
 
 namespace TarkovOverlay
 {
-    // The optional key that shows and hides the map. Windows reports it, so nothing listens to the keyboard,
+    // An optional key that works from anywhere: one shows and hides the map, one ticks off the next stop. Windows reports it, so nothing listens to the keyboard,
     // and other programs do not get this key while the overlay runs.
     public sealed class ShowHideKey : IDisposable
     {

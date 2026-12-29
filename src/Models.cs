@@ -200,6 +200,7 @@ namespace TarkovOverlay
         public bool ScavExtractsOnMap { get; set; } // Also while the list shows only PMC extracts
 
         public string MapKeyName { get; set; } // Shows and hides the map from anywhere; none by default
+        public string DoneKeyName { get; set; } // Ticks off the next stop from anywhere; none by default
         public bool Use2DMap { get; set; } // The flat map instead of the 3D one
         public double Map3DLeft { get; set; }
         public double Map3DTop { get; set; }

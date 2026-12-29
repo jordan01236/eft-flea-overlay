@@ -15,6 +15,7 @@ namespace TarkovOverlay
         public double Z { get; set; }
         public double WorldYawDeg { get; set; } // Degrees clockwise from Unity +Z axis
         public DateTime TimestampLocal { get; set; }
+        public bool ByHand { get; set; } // Clicked on the map, so the direction is not known
     }
 
     // 100% external watcher for Escape from Tarkov's native Screenshots folder.
