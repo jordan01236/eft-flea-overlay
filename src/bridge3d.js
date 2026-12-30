@@ -322,7 +322,7 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
   }
   function done() {
     const t = to; if (!t?.q) return clearWay();
-    ticked[tickKey({ id: t.q }, { text: t.t })] = 1; saveTicks();
+    ticked[tickKey({ id: t.q }, { text: t.t })] = Date.now(); saveTicks();
     if (S.plan) { if (me && t.p) setMe(t.p[0], t.p[2], t.p[1]); next(t.q, t.t); } else { clearWay(); say('That step is done.'); }
     drawQuests(); drawMarks();
   }
@@ -614,7 +614,7 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
   // ==================== quests ====================
   let marks = [], cards = new Map(); const openIds = new Set(); // Any number of quests can be open
   let ticked = {}; try { ticked = JSON.parse(keep.get('ovTicked', '{}')) || {}; } catch (e) { }
-  const tickKey = (q, s) => S.profile + '|' + q.id + '|' + s.text, saveTicks = () => { keep.set('ovTicked', JSON.stringify(ticked)); if (atPack()) drawQuests(); };
+  const tickKey = (q, s) => S.profile + '|' + q.id + '|' + s.text, saveTicks = () => { keep.set('ovTicked', JSON.stringify(ticked)); if (atPack()) drawQuests(); if (D.allquests && on('allquests')) drawAllQuests(); };
   const near = spots => !me ? spots[0] : spots.reduce((a, b) => Math.hypot(b[0] - me.x, b[2] - me.z, (b[1] - (me.y ?? b[1])) * 2) < Math.hypot(a[0] - me.x, a[2] - me.z, (a[1] - (me.y ?? a[1])) * 2) ? b : a);
   const allOpen = () => S.quests.length > 0 && S.quests.every(q => openIds.has(q.id));
   function showOpen() {
@@ -641,7 +641,7 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
   // The next stop goes on as with its own Done button. Any other step just leaves the route, and you stay where you are on the map
   function doneStep(q, s) {
     const k = tickKey(q, s); ask(null); if (to?.q === q.id && to.t === s.text) return doneKey(); if (ticked[k]) return;
-    const plan = S.plan && planSteps(), planned = plan && plan.some(x => x.q === q.id && x.t === s.text); ticked[k] = 1; saveTicks(); if (planned) next(q.id, s.text); drawQuests(); drawMarks();
+    const plan = S.plan && planSteps(), planned = plan && plan.some(x => x.q === q.id && x.t === s.text); ticked[k] = Date.now(); saveTicks(); if (planned) next(q.id, s.text); drawQuests(); drawMarks();
     say('Done: ' + q.name, 'Undo', () => { delete ticked[k]; saveTicks(); if (planned) setPlan(plan); drawQuests(); drawMarks(); });
   }
   function drawMarks() {
@@ -671,7 +671,7 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
       const st = el('div', 'st', el('div', 'row', btn('Wiki', 'b s', () => send('wiki', { id: q.id }), 'Opens in your browser'), btn('Quest done', 'b s', () => finish(q), 'Tarkov tells it by itself when you hand a quest in; this is for when it did not')));
       st.firstChild.style.marginBottom = '9px';
       for (const s of q.steps) {
-        const k = tickKey(q, s), r = el('div', 'step' + (ticked[k] ? ' ok' : ''), btn('✓', 'ck' + (ticked[k] ? ' on' : ''), () => { if (ticked[k]) delete ticked[k]; else ticked[k] = 1; saveTicks(); if (S.plan && ticked[k] && S.plan.stops.concat(S.plan.end?.q ? S.plan.end : []).some(x => x.q === q.id && x.t === s.text)) setPlan(planSteps()); drawMarks(); drawPlan(); }, 'Done with this step: hides its marks'), el('div', 'tx', stopNo(q, s) > 0 && el('span', 'stp', 'Stop ' + stopNo(q, s)), s.text, s.needs.length > 0 && el('span', 'nd', 'Bring: ' + s.needs.join(', '))));
+        const k = tickKey(q, s), r = el('div', 'step' + (ticked[k] ? ' ok' : ''), btn('✓', 'ck' + (ticked[k] ? ' on' : ''), () => { if (ticked[k]) delete ticked[k]; else ticked[k] = Date.now(); saveTicks(); if (S.plan && ticked[k] && S.plan.stops.concat(S.plan.end?.q ? S.plan.end : []).some(x => x.q === q.id && x.t === s.text)) setPlan(planSteps()); drawMarks(); drawPlan(); }, 'Done with this step: hides its marks'), el('div', 'tx', stopNo(q, s) > 0 && el('span', 'stp', 'Stop ' + stopNo(q, s)), s.text, s.needs.length > 0 && el('span', 'nd', 'Bring: ' + s.needs.join(', '))));
         if (s.spots.length) { const b = el('div'); b.style.cssText = 'display:flex;flex-direction:column;gap:5px'; b.append(btn('Show', 'b s', () => flyTo(near(s.spots))), btn('Route', 'b s', () => { if (S.plan) setPlan([]); toQuest(q, s); }, 'Only the way to this place. Tick the quest for one route past everything')); r.append(b); }
         st.append(r);
       }
@@ -791,11 +791,19 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
     fill(head, el('div', 'row', el('h2', 'gold', 'about ' + T.worth.toLocaleString() + ' ₽'), el('span', '', T.count.toLocaleString() + ' items')), el('p', 'dim', T.about), T.note && el('p', T.bad ? 'warn' : 'dim', T.note), T.unread && el('p', 'warn', T.unread), el('div', 'row', field('stash', stText, 'Search your stash', v => { stText = v; drawStash(); }), areas, T.area.startsWith('box:') && btn('Forget this container', 'b s', () => act('forget'))),
       ask.length > 0 && el('h3', '', 'Please check'), ask.length > 0 && el('table', 'l', ...ask.map(line)), el('table', 'l', ...rows.filter(r => !ask.includes(r)).map(line)));
   }
-  let forget = false;
+  let forget = false; const when = t => { const d = new Date(t), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return (days < 1 ? 'today' : days < 2 ? 'yesterday' : d.toLocaleDateString([], { day: 'numeric', month: 'short' })) + ' at ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
   function drawAllQuests() {
-    const A = D.allquests, q = qText.trim().toLowerCase(), rows = A.filter(r => (q || qShow === 'all' || r.status === qShow) && (!q || (r.name + ' ' + r.trader + ' ' + r.maps).toLowerCase().includes(q))), seg = who(), kinds = segs([['active', 'Active'], ['open', 'Not started'], ['done', 'Finished'], ['all', 'All']], qShow, k => { qShow = k; drawAllQuests(); }, 'grey'); seg.style.cssText = 'width:270px;margin:0'; kinds.style.cssText = 'width:380px;margin:0';
-    fill(top('All quests', seg, btn(forget ? 'Click again to forget all progress' : 'Start over after a wipe', 'b' + (forget ? ' bad' : ''), () => { if (forget) { forget = false; send('forget'); } else { forget = true; setTimeout(() => { if (forget) { forget = false; if (tab === 'allquests') drawAllQuests(); } }, 6000); } drawAllQuests(); }, 'Forgets the quests and items marked for this character')), el('p', 'dim', 'Quests you accept or finish are read from Tarkov\'s logs. Correct one here when it is wrong.'), el('div', 'row', field('quests', qText, 'Search a quest, trader or map', v => { qText = v; drawAllQuests(); }), kinds),
-      el('table', 'l', ...rows.slice(0, 250).map(r => { const s = segs([['open', 'Not started'], ['active', 'Active'], ['done', 'Finished']], r.status, k => send(k, { id: r.id }), 'grey'); s.style.cssText = 'display:inline-flex;margin:0;min-width:270px'; return el('tr', '', Object.assign(el('td', '', el('b', '', r.name), el('div', 'dim', [r.trader, r.level > 1 && 'level ' + r.level, r.side, r.maps].filter(Boolean).join(' · '))), { colSpan: 2 }), el('td', 'r', s)); })), rows.length > 250 && el('p', 'dim', (rows.length - 250) + ' more. Type part of the name.'), !rows.length && el('p', 'dim', 'None.'));
+    const A = D.allquests, q = qText.trim().toLowerCase(), hit = r => !q || (r.name + ' ' + r.trader + ' ' + r.maps).toLowerCase().includes(q), recent = qShow === 'recent', newest = (a, b) => b.t - a.t;
+    const rows = A.filter(r => hit(r) && (qShow === 'all' || r.status === (recent ? 'done' : qShow)) && (!recent || r.t)), seg = who(), kinds = segs([['active', 'Active'], ['open', 'Not started'], ['done', 'Finished'], ['recent', 'Recently done'], ['all', 'All']], qShow, k => { qShow = k; drawAllQuests(); }, 'grey'); seg.style.cssText = 'width:270px;margin:0'; kinds.style.cssText = 'width:500px;margin:0';
+    if (recent || qShow === 'done') rows.sort(newest); if (recent) rows.length = Math.min(rows.length, 30);
+    const line = r => { const s = segs([['open', 'Not started'], ['active', 'Active'], ['done', 'Finished']], r.status, k => k !== r.status && send(k, { id: r.id }), 'grey'); s.style.cssText = 'display:inline-flex;margin:0;min-width:270px'; return el('tr', '', Object.assign(el('td', '', el('b', '', r.name), el('div', 'dim', [r.trader, r.level > 1 && 'level ' + r.level, r.side, r.maps].filter(Boolean).join(' · ')), r.status === 'done' && r.t > 0 && el('div', 'gold', 'Finished ' + when(r.t * 1000) + (r.hand ? ', marked by you' : ''))), { colSpan: 2 }), el('td', 'r', s)); };
+    // Steps you ticked off of quests that are not finished yet. The last one ticked comes first; ticks from before 4.8.4 have no time
+    const steps = !recent ? [] : Object.keys(ticked).reverse().map(k => { const [who, id, ...t] = k.split('|'), r = who === S.profile && A.find(x => x.id === id); return r && r.status !== 'done' && hit(r) && { k, r, text: t.join('|'), t: ticked[k] }; }).filter(Boolean);
+    const step = x => el('tr', '', Object.assign(el('td', '', el('b', '', x.r.name), el('div', '', x.text), el('div', 'gold', x.t > 1 ? 'Ticked off ' + when(x.t) : 'Ticked off')), { colSpan: 2 }), el('td', 'r', btn('Not done', 'b s', () => { delete ticked[x.k]; saveTicks(); drawQuests(); drawMarks(); drawPlan(); say(x.r.name + ': the step is open again.'); }, 'Puts this step back on the map')));
+    const other = q && !rows.length && !steps.length && qShow !== 'all' ? A.filter(hit).length : 0;
+    fill(top('All quests', seg, btn(forget ? 'Click again to forget all progress' : 'Start over after a wipe', 'b' + (forget ? ' bad' : ''), () => { if (forget) { forget = false; send('forget'); } else { forget = true; setTimeout(() => { if (forget) { forget = false; if (tab === 'allquests') drawAllQuests(); } }, 6000); } drawAllQuests(); }, 'Forgets the quests and items marked for this character')), el('p', 'dim', 'Quests you accept or finish are read from Tarkov\'s logs. Correct one here when it is wrong. After a raid that went wrong, \'Recently done\' shows what you ticked off.'), el('div', 'row', field('quests', qText, 'Search a quest, trader or map', v => { qText = v; drawAllQuests(); }), kinds),
+      recent && el('h3', '', 'Steps you ticked off'), recent && (steps.length ? el('table', 'l', ...steps.map(step)) : el('p', 'dim', 'None.')), recent && el('h3', '', 'Finished quests'),
+      el('table', 'l', ...rows.slice(0, 250).map(line)), rows.length > 250 && el('p', 'dim', (rows.length - 250) + ' more. Type part of the name.'), !rows.length && el('p', 'dim', 'None.'), other > 0 && btn('Show ' + other + ' in all quests', 'b s', () => { qShow = 'all'; drawAllQuests(); }));
   }
 
   // ==================== settings ====================

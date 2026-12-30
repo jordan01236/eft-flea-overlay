@@ -421,7 +421,8 @@ namespace TarkovOverlay
             return quests.ConvertAll(delegate(QuestInfo q)
             {
                 List<string> on;
-                return (object)new { id = q.Id, name = q.Name, trader = q.Trader ?? "", level = q.MinLevel, side = q.Side ?? "", status = Quests.StatusOf(q.Id), maps = maps.TryGetValue(q.Id, out on) ? string.Join(", ", on) : "" };
+                QuestMark mark = Quests.MarkOf(q.Id);
+                return (object)new { id = q.Id, name = q.Name, t = mark == null ? 0 : mark.Time, hand = mark != null && mark.Hand, trader = q.Trader ?? "", level = q.MinLevel, side = q.Side ?? "", status = Quests.StatusOf(q.Id), maps = maps.TryGetValue(q.Id, out on) ? string.Join(", ", on) : "" };
             });
         }
 

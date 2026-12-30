@@ -48,6 +48,7 @@ namespace TarkovOverlay
     {
         public string Status { get; set; } // "active", "done" or "open"
         public long Time { get; set; }     // Unix seconds; the newest mark wins
+        public bool Hand { get; set; }     // You set it, not the logs
     }
 
     public class QuestProfile
@@ -204,6 +205,13 @@ namespace TarkovOverlay
             }
         }
 
+        // When the quest got its status, or null when that only follows from another quest
+        public QuestMark MarkOf(string questId)
+        {
+            QuestMark m;
+            lock (_lock) return Profile(_save.Current).Marks.TryGetValue(questId, out m) ? m : null;
+        }
+
         public int Count(string status)
         {
             int n = 0;
@@ -218,7 +226,7 @@ namespace TarkovOverlay
         {
             lock (_lock)
             {
-                Profile(_save.Current).Marks[questId] = new QuestMark { Status = status, Time = DateTimeOffset.UtcNow.ToUnixTimeSeconds() };
+                Profile(_save.Current).Marks[questId] = new QuestMark { Status = status, Time = DateTimeOffset.UtcNow.ToUnixTimeSeconds(), Hand = true };
                 _implied = null;
                 Write();
             }
