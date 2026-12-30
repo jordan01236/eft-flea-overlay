@@ -621,6 +621,7 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
     for (const [k, c] of cards) c.classList.toggle('open', openIds.has(k)); for (const m of marks) m.d.classList.toggle('sel', openIds.has(m.sub));
     const b = sec.quests.querySelector('.unfold'); if (b) b.textContent = allOpen() ? 'Close all' : 'Open all';
   }
+  function untick(k, name) { delete ticked[k]; saveTicks(); drawQuests(); drawMarks(); drawPlan(); say(name + ': the step is open again.'); }
   function select(id, on) { if (on) openIds.add(id); else openIds.delete(id); showOpen(); }
   function showQuest(id) { if (!on('quests') || packing) openQuests(); select(id, true); cards.get(id)?.scrollIntoView({ block: 'nearest' }); }
   // The card at a mark you clicked, with a Done button for every step at that place: marks this close together cover each other
@@ -716,17 +717,18 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
   }
 
   // ==================== what to bring ====================
-  // For one map, which need not be the one shown: everything to pack, then the quests one by one. Steps you ticked off count no more
+  // For one map, which need not be the one shown: everything to pack, then the quests one by one. Steps you ticked off need nothing any more, but stay in the list: after a death they have to be done again
   const oneOf = l => l.length < 3 ? l.join(' or ') : l[0] + ' or ' + (l.length - 1) + ' others';
   function packList() {
     const B = D.bring; if (!B) return [el('p', 'dim', 'Loading...')];
     const maps = el('div', 'maps2'), frag = [el('p', 'dim', 'Which map are you going to?'), maps], pack = new Map(), cards = { true: [], false: [] };
     for (const m of S.maps) maps.append(btn(m.name + (m.count ? ' ' + m.count : ''), 'b s' + (m.id === B.map ? ' y' : ''), () => send('bringmap', { id: m.id }), m.count ? m.count + ' of your quests' : 'None of your quests'));
     for (const q of B.quests) {
-      const steps = q.steps.filter(s => !ticked[tickKey(q, s)]), needs = steps.flatMap(s => s.needs); if (!steps.length || (!q.here && !needs.length)) continue;
+      const steps = q.steps.filter(s => !ticked[tickKey(q, s)]), off = q.steps.filter(s => !steps.includes(s)), needs = steps.flatMap(s => s.needs); if (!q.here && !needs.length && !off.length) continue;
       const c = el('div', 'q open', el('div', 'nm', q.name), q.trader && el('div', 'dim', q.trader));
       for (const s of steps) if (s.needs.length) c.append(el('div', 'bstep', el('div', 'dim', s.text), ...s.needs.map(n => { const d = el('div', n.kind === 'quest' ? '' : 'gold', (n.n > 1 ? n.n + ' × ' : '') + oneOf(n.names) + (n.kind === 'quest' ? ' (quest item, pick it up first)' : '')); if (n.names.length > 2) d.title = n.names.join('\n'); return d; })));
-      if (!needs.length) c.append(el('div', 'dim', 'Nothing to bring')); cards[q.here].push(c);
+      if (!steps.length) c.append(el('div', 'warn', 'You ticked everything off, but it is still active in Tarkov. Hand it in, or put a step back if you lost it.')); else if (!needs.length) c.append(el('div', 'dim', 'Nothing to bring')); cards[q.here].push(c);
+      for (const s of off) { const r = el('div', 'step ok', el('div', 'tx', s.text), btn('Not done', 'b s', () => untick(tickKey(q, s), q.name), 'Puts this step back on the map')); r.style.marginTop = '8px'; c.append(r); }
       for (const n of needs) if (n.kind !== 'quest') { let p = pack.get(n.key); if (!p) pack.set(n.key, p = { ...n, n: 0, have: 0, quests: new Set() }); p.n = n.kind === 'item' ? p.n + n.n : 1; p.have = Math.max(p.have, n.have); p.quests.add(q.name); }
     }
     const order = ['key', 'item', 'weapon', 'part', 'gear', 'exit'], list = [...pack.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.names[0].localeCompare(b.names[0])), n = cards.true.length;
@@ -799,7 +801,7 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
     const line = r => { const s = segs([['open', 'Not started'], ['active', 'Active'], ['done', 'Finished']], r.status, k => k !== r.status && send(k, { id: r.id }), 'grey'); s.style.cssText = 'display:inline-flex;margin:0;min-width:270px'; return el('tr', '', Object.assign(el('td', '', el('b', '', r.name), el('div', 'dim', [r.trader, r.level > 1 && 'level ' + r.level, r.side, r.maps].filter(Boolean).join(' · ')), r.status === 'done' && r.t > 0 && el('div', 'gold', 'Finished ' + when(r.t * 1000) + (r.hand ? ', marked by you' : ''))), { colSpan: 2 }), el('td', 'r', s)); };
     // Steps you ticked off of quests that are not finished yet. The last one ticked comes first; ticks from before 4.8.4 have no time
     const steps = !recent ? [] : Object.keys(ticked).reverse().map(k => { const [who, id, ...t] = k.split('|'), r = who === S.profile && A.find(x => x.id === id); return r && r.status !== 'done' && hit(r) && { k, r, text: t.join('|'), t: ticked[k] }; }).filter(Boolean);
-    const step = x => el('tr', '', Object.assign(el('td', '', el('b', '', x.r.name), el('div', '', x.text), el('div', 'gold', x.t > 1 ? 'Ticked off ' + when(x.t) : 'Ticked off')), { colSpan: 2 }), el('td', 'r', btn('Not done', 'b s', () => { delete ticked[x.k]; saveTicks(); drawQuests(); drawMarks(); drawPlan(); say(x.r.name + ': the step is open again.'); }, 'Puts this step back on the map')));
+    const step = x => el('tr', '', Object.assign(el('td', '', el('b', '', x.r.name), el('div', '', x.text), el('div', 'gold', x.t > 1 ? 'Ticked off ' + when(x.t) : 'Ticked off')), { colSpan: 2 }), el('td', 'r', btn('Not done', 'b s', () => untick(x.k, x.r.name), 'Puts this step back on the map')));
     const other = q && !rows.length && !steps.length && qShow !== 'all' ? A.filter(hit).length : 0;
     fill(top('All quests', seg, btn(forget ? 'Click again to forget all progress' : 'Start over after a wipe', 'b' + (forget ? ' bad' : ''), () => { if (forget) { forget = false; send('forget'); } else { forget = true; setTimeout(() => { if (forget) { forget = false; if (tab === 'allquests') drawAllQuests(); } }, 6000); } drawAllQuests(); }, 'Forgets the quests and items marked for this character')), el('p', 'dim', 'Quests you accept or finish are read from Tarkov\'s logs. Correct one here when it is wrong. After a raid that went wrong, \'Recently done\' shows what you ticked off.'), el('div', 'row', field('quests', qText, 'Search a quest, trader or map', v => { qText = v; drawAllQuests(); }), kinds),
       recent && el('h3', '', 'Steps you ticked off'), recent && (steps.length ? el('table', 'l', ...steps.map(step)) : el('p', 'dim', 'None.')), recent && el('h3', '', 'Finished quests'),
