@@ -58,7 +58,7 @@ details{margin-top:8px}summary{cursor:pointer;padding:6px 0;font-weight:700}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:12px;margin-top:14px;align-items:start}.card{background:var(--c3);border-radius:8px;padding:13px;border:2px solid transparent}.card.can{border-color:var(--g)}.card h4{margin:0 0 9px;font-size:16px}.card .seg{margin-bottom:8px}.needs{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.need{width:52px;text-align:center;font-size:12px;cursor:pointer}.need.ok{color:var(--g)}
 table.l{width:100%;border-collapse:collapse;margin-top:12px}table.l td{padding:8px 10px;border-top:1px solid #343942;vertical-align:middle}table.l tr:hover td{background:#23272d}table.l .pic{width:40px;height:40px}table.l td:first-child{width:52px}.r{text-align:right;white-space:nowrap}
 #ovHello{position:fixed;inset:0;z-index:70;background:#000a;display:grid;place-items:center}#ovHello>div{background:var(--c2);border-radius:10px;padding:24px 28px;max-width:520px}#ovHello h2{margin:0 0 10px}#ovHello p{margin:0 0 12px;color:#cfd4da}#ovHello p b{display:block;color:#fff}
-#poi .ic.ovq{background:var(--y);color:#111;border-radius:3px;width:24px;height:24px;border:3px solid #111;outline:2px solid var(--y);font:700 13px/1 Bahnschrift,'Segoe UI',sans-serif}#poi .m.ovm{cursor:pointer}#poi .m.ovm.sel .ic{outline-color:#fff}#poi .m.ovm.stop .ic{background:#fff;outline-color:#fff;width:auto;min-width:24px;padding:0 2px}#poi .m.ovm.stop{z-index:2}#poi .m.ovm.off{opacity:.45}#poi .m.ovm.to .ic{background:#e8230f;color:#fff;outline-color:#e8230f}#poi .ic.ovz{background:#d3382c;color:#fff}#poi .ic.ovu{background:#5b8def;color:#fff}
+#poi .ic.ovq{background:var(--y);color:#111;border-radius:3px;width:24px;height:24px;border:3px solid #111;outline:2px solid var(--y);font:700 13px/1 Bahnschrift,'Segoe UI',sans-serif}#poi .m.ovm{cursor:pointer}#poi .m.ovm.sel .ic{outline-color:#fff}#poi .m.ovm.stop .ic{background:#fff;outline-color:#fff;width:auto;min-width:24px;padding:0 2px}#poi .m.ovm.stop{z-index:2}#poi .m.ovm.off{opacity:.45}#poi .m.ovm.to .ic{background:#e8230f;color:#fff;outline-color:#e8230f}#poi .m.ovm.asks{z-index:9;opacity:1}#poi .ovAsk{position:absolute;left:50%;top:calc(100% + 9px);width:270px;box-sizing:border-box;padding:10px 12px;background:#15181c;color:#eef0f3;border:1px solid #fff3;border-radius:8px;box-shadow:0 3px 16px #000a;font:500 14px/1.35 Bahnschrift,'Segoe UI',sans-serif;white-space:normal;cursor:default}#poi .ovAsk.up{top:auto;bottom:calc(100% + 9px)}#poi .ovAsk>div+div{margin-top:10px;padding-top:10px;border-top:1px solid #fff2}#poi .ovAsk b,#poi .ovAsk small{display:block}#poi .ovAsk small{color:#aab0b8;font-size:13px;margin:2px 0 8px}#poi .ovAsk button{all:unset;cursor:pointer;padding:5px 12px;margin-right:6px;border-radius:5px;background:#fff2;font-weight:600}#poi .ovAsk button:hover{background:#fff4}#poi .ovAsk button.y{background:var(--y);color:#111}#poi .ovAsk button.y:hover{filter:brightness(1.12)}#poi .ic.ovz{background:#d3382c;color:#fff}#poi .ic.ovu{background:#5b8def;color:#fff}
 #poi .you.ovMe{z-index:3}#poi .you.ovMe .ic{background:none;border:0;box-shadow:none;width:54px;height:54px}#poi .you.ovMe .ic svg{width:54px;height:54px;display:block;overflow:visible}#poi .you.ovMe .nm{display:block!important;left:50%;top:-6px;transform:translate(-50%,-100%);background:#e8230f;border:0;color:#fff;font:700 13px/1 Bahnschrift,'Segoe UI';padding:5px 9px}
 #ovBar button:focus-visible,.b:focus-visible,.x:focus-visible{outline:2px solid #6db3ff;outline-offset:-2px}
 body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #ovPills,body.drilling #ovGo,body.drilling #ovKey{display:none!important}`));
@@ -622,16 +622,39 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
     const b = sec.quests.querySelector('.unfold'); if (b) b.textContent = allOpen() ? 'Close all' : 'Open all';
   }
   function select(id, on) { if (on) openIds.add(id); else openIds.delete(id); showOpen(); }
+  function showQuest(id) { if (!on('quests') || packing) openQuests(); select(id, true); cards.get(id)?.scrollIntoView({ block: 'nearest' }); }
+  // The card at a mark you clicked, with a Done button for every step at that place: marks this close together cover each other
+  let askMark = null;
+  function ask(m) {
+    const was = askMark; if (was) { was.d.classList.remove('asks'); was.d.querySelector('.ovAsk')?.remove(); } askMark = null; if (!m || was === m) return;
+    const c = el('div', 'ovAsk'), seen = new Set(), here = [m, ...marks.filter(o => o !== m && flatWay(o.p, m.p) < 4 && Math.abs(o.p[1] - m.p[1]) < 3)]; c.title = ''; c.onclick = e => e.stopPropagation();
+    for (const o of here) {
+      const [q, s] = stepOf(o.sub, o.step) || []; if (!s || seen.has(q.id + s.text)) continue; seen.add(q.id + s.text); const n = stopNo(q, s);
+      c.append(el('div', '', el('b', '', (n > 0 ? 'Stop ' + n + ': ' : '') + q.name), el('small', '', s.text), btn('Done', 'y', () => doneStep(q, s), 'This step is done: takes it off the map and your route'), btn('Details', '', () => { ask(null); showQuest(q.id); }), seen.size === 1 && btn('Close', '', () => ask(null))));
+    }
+    askMark = m; m.d.classList.add('asks'); m.d.append(c);
+    // Clear of the panel, the legend and the buttons at the bottom
+    const r = m.d.getBoundingClientRect(), x = (r.left + r.right) / 2, h = c.offsetHeight + 12, up = r.bottom + h > innerHeight - 115 && r.top > h, w = 135 + 8, key = $('ovKey').getBoundingClientRect(), edge = i => $(i).getBoundingClientRect().right;
+    const low = up ? r.top : r.bottom + h, left = w + Math.max(edge('ovBar'), edge('ovPane'), key.height && low > key.top ? key.right : 0);
+    c.classList.toggle('up', up); c.style.marginLeft = Math.max(left - x, Math.min(0, innerWidth - w - x)) - 135 + 'px';
+  }
+  // The next stop goes on as with its own Done button. Any other step just leaves the route, and you stay where you are on the map
+  function doneStep(q, s) {
+    const k = tickKey(q, s); ask(null); if (to?.q === q.id && to.t === s.text) return doneKey(); if (ticked[k]) return;
+    const plan = S.plan && planSteps(), planned = plan && plan.some(x => x.q === q.id && x.t === s.text); ticked[k] = 1; saveTicks(); if (planned) next(q.id, s.text); drawQuests(); drawMarks();
+    say('Done: ' + q.name, 'Undo', () => { delete ticked[k]; saveTicks(); if (planned) setPlan(plan); drawQuests(); drawMarks(); });
+  }
   function drawMarks() {
+    const back = askMark && [askMark.sub, askMark.step, askMark.p]; askMark = null;
     dropMarks(marks);
     S.quests.forEach((q, n) => q.steps.forEach(s => {
       if (ticked[tickKey(q, s)]) return;
       for (const p of s.spots) {
         addMark('ovq', q.id, p, q.name, String(n + 1), '', 'ovq', true, q.name + ': ' + s.text);
-        const m = mk[mk.length - 1]; m.step = s.text; m.p = p; m.no = n + 1; m.d.classList.add('ovm'); m.d.onclick = () => { if (!on('quests') || packing) openQuests(); select(q.id, true); cards.get(q.id)?.scrollIntoView({ block: 'nearest' }); }; marks.push(m);
+        const m = mk[mk.length - 1]; m.step = s.text; m.p = p; m.no = n + 1; m.d.classList.add('ovm'); m.d.onclick = () => { if (on('quests') && !packing) showQuest(q.id); ask(m); }; marks.push(m);
       }
     }));
-    layerOn.ovq = questsOn; showOpen(); markTo(); numberMarks(); window.__wake?.(6);
+    layerOn.ovq = questsOn; showOpen(); markTo(); numberMarks(); const again = back && marks.find(m => m.sub === back[0] && m.step === back[1] && same(m.p, back[2])); if (again) ask(again); window.__wake?.(6);
   }
   function finish(q) { if (inPlan(q)) setPlan(planSteps().filter(s => s.q !== q.id)); else if (to?.q === q.id) clearWay(); send('done', { id: q.id }); say(q.name + ' marked done.', 'Undo', () => send('active', { id: q.id })); }
   const stopNo = (q, s) => (plan()?.stops.findIndex(x => x.q === q.id && x.t === s.text) ?? -1) + 1;
