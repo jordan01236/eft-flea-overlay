@@ -280,7 +280,7 @@ namespace TarkovOverlay
                 Say("There is no 3D map of " + map.Name + " yet." + (HasFolder ? "\nWhen a new map is made, put its new files in the folder 3d-maps." : ""));
                 return;
             }
-            _title.Text = map.Name + (_main ? " · 3D map" : " in 3D");
+            _title.Text = map.Name + (_main ? " · TarkovOverlay" : " in 3D · TarkovOverlay");
             if (page == _page) return;
             _page = page;
             _pageReady = false;

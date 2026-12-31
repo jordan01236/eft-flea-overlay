@@ -41,7 +41,7 @@ namespace TarkovOverlay
                 HorizontalAlignment = HorizontalAlignment.Right,
                 Margin = new Thickness(0, 46, 12, 0),
                 Cursor = Cursors.Hand,
-                ToolTip = "The 3D map of this place",
+                ToolTip = "The 3D map of this place, TarkovOverlay",
                 Child = new TextBlock { Text = "Open 3D map", FontSize = 11.5, FontWeight = FontWeights.Bold, Foreground = Brushes.Black }
             };
             _map3DChip.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; };
