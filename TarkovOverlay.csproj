@@ -4,7 +4,7 @@
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <RootNamespace>TarkovOverlay</RootNamespace>
     <AssemblyName>TarkovOverlay</AssemblyName>
-    <Version>4.8.5</Version>
+    <Version>4.8.6</Version>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>disable</ImplicitUsings>
