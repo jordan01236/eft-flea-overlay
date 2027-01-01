@@ -127,10 +127,10 @@ namespace TarkovOverlay
         // Where a route may end when no extract was picked
         private List<MapExtractPoint> RouteExits()
         {
-            List<MapExtractPoint> exits = GetFilteredExtracts().FindAll(IsFreeExtract);
+            List<MapExtractPoint> all = GetFilteredExtracts().FindAll(delegate(MapExtractPoint e) { return !e.Skip; }), exits = all.FindAll(IsFreeExtract);
             // On Reserve every exit needs something; one that needs a partner comes last
-            if (exits.Count == 0) exits = GetFilteredExtracts().FindAll(delegate(MapExtractPoint e) { return !IsHostile(e) && e.Name.IndexOf("(Co-op)", StringComparison.OrdinalIgnoreCase) < 0; });
-            return exits.Count > 0 ? exits : GetFilteredExtracts().FindAll(delegate(MapExtractPoint e) { return !IsHostile(e); });
+            if (exits.Count == 0) exits = all.FindAll(delegate(MapExtractPoint e) { return !IsHostile(e) && e.Name.IndexOf("(Co-op)", StringComparison.OrdinalIgnoreCase) < 0; });
+            return exits.Count > 0 ? exits : all.FindAll(delegate(MapExtractPoint e) { return !IsHostile(e); });
         }
 
         private MapRoute PlanRoute()

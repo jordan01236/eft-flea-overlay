@@ -3578,6 +3578,7 @@ namespace TarkovOverlay
         // The list is sorted by distance. One that needs something is used only when there is no other, and a hostile one only when nothing else is left
         private MapExtractPoint ClosestExtract(List<MapExtractPoint> extracts)
         {
+            extracts = extracts.FindAll(delegate(MapExtractPoint e) { return !e.Skip; });
             return extracts.Find(IsFreeExtract) ?? extracts.Find(delegate(MapExtractPoint e) { return !IsHostile(e); }) ?? (extracts.Count > 0 ? extracts[0] : null);
         }
 

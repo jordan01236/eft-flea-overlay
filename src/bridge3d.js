@@ -317,7 +317,7 @@ body.drilling #ovBar,body.drilling #ovPane,body.drilling #ovWide,body.drilling #
     if (!S.wayOut || S.wayOut === outFor || !me) return; outFor = S.wayOut; if (S.plan || to?.q) return;
     const now = to?.exit && S.exits.find(x => x.name === to.exit); if (now && !now.hostile && to.exit !== outAuto) return;
     const x = S.exits.find(e => e.best); if (!x || x.hostile) return say('Every extract on your list is hostile or unknown.'); if (to?.exit !== x.name) toExit(x); outAuto = x.name;
-    const closer = S.exits.filter(e => e.raid && !e.hostile && e !== x && e.note && e.d >= 0 && e.d < x.d), near = closer.find(e => e.note.startsWith('Not on the wiki')) || closer[0];
+    const closer = S.exits.filter(e => e.raid && !e.hostile && !e.skip && e !== x && e.note && e.d >= 0 && e.d < x.d), near = closer.find(e => e.note.startsWith('Not on the wiki')) || closer[0];
     if (near) say('Way out: ' + x.name + '. ' + near.name + ' is closer, but: ' + near.note + '.', 'Go there', () => { outAuto = ''; toExit(near); }); else say('Way out: ' + x.name);
   }
   function done() {
@@ -582,7 +582,7 @@ postMessage({id:d.id,from:d.max?-1:d.from,to:d.to,ways});}`;
   function drawRoute() {
     const R = sec.route; if (!S) return; const n = nearestQuest(), frag = [];
     frag.push(S.you ? el('p', 'dim', S.you.hand ? 'Marked by you ' : 'Pinned ', el('span', 'gold', S.you.at), '. ', n ? 'Nearest quest spot: ' + meters(n.d) : 'None of your quests has a place here.') : el('p', 'dim', me ? 'You marked your place yourself. A raid screenshot replaces it.' : 'Press your screenshot key in a raid, or click the middle mouse button on the map where you are. Distances and routes then start there.'));
-    frag.push(el('div', 'duo', btn('Nearest quest', 'b y', () => { const b = nearestQuest(); if (!me) return say('Take a raid screenshot first, or click the middle mouse button where you are.'); if (b) { if (S.plan) setPlan([]); toQuest(b.q, b.s); } else say('None of your quests has a place here.'); }), btn('Way out', 'b', () => { const x = S.exits.find(e => e.best) || (me && S.exits.filter(e => e.kind === 'pmc' && !e.hostile).sort((a, b) => Math.hypot(a.p[0] - me.x, a.p[2] - me.z) - Math.hypot(b.p[0] - me.x, b.p[2] - me.z))[0]); if (!me) return say('Take a raid screenshot first, or click the middle mouse button where you are.'); if (x) { if (S.plan) setPlan([]); toExit(x); } })));
+    frag.push(el('div', 'duo', btn('Nearest quest', 'b y', () => { const b = nearestQuest(); if (!me) return say('Take a raid screenshot first, or click the middle mouse button where you are.'); if (b) { if (S.plan) setPlan([]); toQuest(b.q, b.s); } else say('None of your quests has a place here.'); }), btn('Way out', 'b', () => { const x = S.exits.find(e => e.best) || (me && S.exits.filter(e => e.kind === 'pmc' && !e.hostile && !e.skip).sort((a, b) => Math.hypot(a.p[0] - me.x, a.p[2] - me.z) - Math.hypot(b.p[0] - me.x, b.p[2] - me.z))[0]); if (!me) return say('Take a raid screenshot first, or click the middle mouse button where you are.'); if (x) { if (S.plan) setPlan([]); toExit(x); } })));
     if (S.you?.hand) frag.push(btn('Remove my marker', 'b', () => send('here', { map: S.map })));
     if (!S.you) frag.push(btn(me ? 'Move my marker' : 'Mark where I am', 'b', () => { $('rMark').click(); say('Click the spot on the map where you are.'); }));
     if (to) {

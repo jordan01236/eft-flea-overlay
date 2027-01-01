@@ -24,6 +24,7 @@ namespace TarkovOverlay
         public double Y { get; set; }
         public double Z { get; set; }
         public string Note { get; set; } // What it needs; empty when it is simply open
+        public bool Skip { get; set; } // Never picked by itself as the way out
         public List<MapSwitch> Switches { get; set; }
 
         public MapExtractPoint()
@@ -627,6 +628,7 @@ namespace TarkovOverlay
             foreach (MapExtractPoint ex in md.Extracts)
             {
                 ex.Note = ExtractRules.NoteFor(md.NormalizedName, ex.Name, ex.Faction);
+                ex.Skip = ExtractRules.IsSkipped(md.NormalizedName, ex.Name);
                 foreach (string name in ExtractRules.SwitchesFor(md.NormalizedName, ex.Name))
                 {
                     MapSwitch sw;

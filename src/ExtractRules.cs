@@ -24,7 +24,8 @@ namespace TarkovOverlay
             { "woods|ZB-016", GreenFlares },
             { "shoreline|Climber's Trail", Climb },
             { "shoreline|Mountain Bunker", "Needs the note with code word Heartbeat" },
-            { "shoreline|Pier Boat", GreenFlares },
+            { "shoreline|Pier Boat", "Not there in every raid; only open while green flares burn there" },
+            { "shoreline|Tunnel", "Needs Intellect level 7 in the PvP season" },
             { "interchange|Saferoom Exfil", "Turn on the power station, flush the urinal in Burger Spot, swipe the Object #11SR keycard, then lock the door from inside" },
             { "reserve|Armored Train", "Arrives with 16 to 12 minutes left and stays 7 minutes" },
             { "reserve|Bunker Hermetic Door", "Pull the lever in the shack west of the white pawn barracks; open for 4 minutes" },
@@ -66,6 +67,11 @@ namespace TarkovOverlay
             { "lighthouse|Passage to Shoreline", NotOnWiki },
             { "factory|Gate 2", NotOnWiki }
         };
+
+        // No way leads here by itself: you asked for that, because you do not have the skill. A click on it still works
+        private static readonly HashSet<string> Skipped = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "shoreline|Tunnel" };
+
+        public static bool IsSkipped(string map, string name) { return Skipped.Contains(map + "|" + name); }
 
         private static readonly Dictionary<string, string[]> SwitchNames = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
